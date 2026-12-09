@@ -7,7 +7,7 @@ namespace Wane.Domain.Entities;
 public class Profile
 {
     /// <summary>Unique identifier of the profile.</summary>
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.CreateVersion7();
 
     /// <summary>Identifier of the user that owns the profile.</summary>
     public Guid UserId { get; set; }

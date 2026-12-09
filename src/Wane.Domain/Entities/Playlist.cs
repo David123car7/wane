@@ -6,7 +6,7 @@ namespace Wane.Domain.Entities;
 public class Playlist
 {
     /// <summary>Unique identifier of the playlist.</summary>
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.CreateVersion7();
 
     /// <summary>Identifier of the profile that owns the playlist.</summary>
     public Guid ProfileId { get; set; }

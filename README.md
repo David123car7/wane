@@ -31,9 +31,10 @@ dotnet run --project src/Wane.Host
 
 ## Documentation
 
-- [Development guide](docs/development.md): set up the project locally, configuration and database migrations.
-- [Architecture](docs/architecture.md): the Onion architecture explained.
-- [Decisions](docs/decisions/): one short file per decision.
+- [Development](docs/development.md): set up the project locally, database migrations, configuration and testing.
+- [Architecture](docs/architecture.md): the Onion architecture and how the code is structured.
+- [API](docs/api.md): controllers, validation, error handling and API documentation.
+- [Domain](docs/domain.md): entity rules, login and profiles.
 - [Project proposal](docs/proposal.md): scope and objectives.
 
 ## Structure
@@ -49,8 +50,10 @@ wane/
 ├── tests/
 ├── docs/
 │   ├── proposal.md           # project scope
-│   ├── architecture.md       # the architecture explained
-│   └── decisions/            # one short file per decision
+│   ├── architecture.md       # the architecture and the code structure
+│   ├── api.md                # controllers, validation, errors, API docs
+│   ├── domain.md             # entity rules, login, profiles
+│   └── development.md        # run, configure and test
 └── deploy/                   # Docker / Docker Compose
 ```
 

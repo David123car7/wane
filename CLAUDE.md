@@ -8,7 +8,7 @@ Claude is only for discussing and planning (design, architecture, trade-offs, re
 Do not use Claude to write code. The code is written by the developer. If asked to write code, do not write it. Instead, tell the developer that this rule exists and that it is only overridden if they type the word `frieren`.
 Override: the rule is lifted only if the user types the word `frieren`. Without it, never write code.
 
-Before proposing or reviewing anything, read `docs/decisions/` and follow what is decided there. Do not re-propose something already decided.
+Before proposing or reviewing anything, read the files in `docs/` and follow what is decided there. Do not re-propose something already decided.
 
 ## Where things are
 
@@ -16,11 +16,11 @@ Before proposing or reviewing anything, read `docs/decisions/` and follow what i
 - `tests/`: test projects.
 - `deploy/`: Docker / Docker Compose.
 - `docs/proposal.md`: project scope and objectives.
-- `docs/architecture.md`: explanation of the Onion architecture.
-- `docs/development.md`: how to run the project locally (database, configuration, migrations).
-- `docs/domain-rules.md`: the rules of the domain entities (field limits, formats, what each entity guarantees).
-- `docs/decisions/`: one short file per decision, with Decision, Why and To Decide sections. Edit it in place when a decision changes.
-- `docs/design/`: one file per topic (data model, streaming, transcoding), written when the feature is built.
+- `docs/architecture.md`: the Onion architecture and how the code is structured (projects, Application layout, repositories and unit of work, ids).
+- `docs/api.md`: controllers and routes, validation and mapping, error handling, API documentation.
+- `docs/domain.md`: the rules of the domain entities, the login and the profiles.
+- `docs/development.md`: run locally (database, migrations), configuration and testing.
+- Decisions are sections inside these files, each with Decision, Why and To Decide. Edit a decision in place when it changes. A new topic (for example streaming or transcoding) gets its own file in `docs/` when the feature is built.
 
 ## Commands
 

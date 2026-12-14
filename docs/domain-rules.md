@@ -13,9 +13,9 @@ The rules of the domain entities: what each field must satisfy and what an entit
 
 ## User
 
-- **Username:** 3 to 100 characters, only letters (a-z, A-Z) and digits (0-9). Whitespace and any other character are rejected. Unique.
-- **Password:** stored only as a hash, never as plain text. Up to 256 characters in the column. The password has no character rule, so spaces are allowed in it.
-- **Timestamps:** `CreatedAt` is set on creation and `UpdatedAt` on every change, both in UTC.
+- **Username:** 3 to 30 characters, only letters (a-z, A-Z) and digits (0-9). Whitespace and any other character are rejected. Unique. The column allows up to 100 characters, so the limit can be raised without a migration.
+- **Password:** stored only as a hash, never as plain text. The entity receives the hash, so it only checks that the value is not blank and has at most 256 characters, the size of the column. A rule about the plain text, such as a minimum length, is checked before hashing, in the request DTO or the service. The password has no character rule, so spaces are allowed in it.
+- **Timestamps:** `CreatedAt` is set on creation and stays the same. `UpdatedAt` is empty on a new user and is set on every change, both in UTC.
 - **Deletion:** a user with profiles cannot be deleted.
 
 ## Profile

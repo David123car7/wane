@@ -8,11 +8,13 @@ public class UserService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUserRepository _userRepository;
+    private readonly IHasher _hasher;
 
-    public UserService(IUserRepository userRepository, IUnitOfWork unitOfWork)
+    public UserService(IUserRepository userRepository, IUnitOfWork unitOfWork, IHasher hasher)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
+        _hasher = hasher;
     }
 
     public async Task<UserCreatedResponse> CreateUser(
@@ -21,15 +23,14 @@ public class UserService
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrWhiteSpace(username))
-            throw new BadRequestException("Invalid username");
-        else if (string.IsNullOrWhiteSpace(password))
-            throw new BadRequestException("Invalid password");
+        if (string.IsNullOrWhiteSpace(password))
+            throw new ArgumentNullException(nameof(password));
 
         if (await _userRepository.UserExists(username, cancellationToken))
             throw new ConflictException(Errors.UsernameAllreadyExists(username));
 
-        User user = new(username, password);
+        string hash = _hasher.HashPassword(password);
+        User user = new(username, hash);
 
         _userRepository.CreateUser(user);
 
@@ -45,22 +46,23 @@ public class UserService
         CancellationToken cancellationToken = default
     )
     {
-        bool updated = false;
         User user =
             await _userRepository.GetUserById(userId, cancellationToken)
             ?? throw new NotFoundException(userId);
 
-        if (!string.IsNullOrWhiteSpace(username) && !string.Equals(username, user.Username))
-        {
-            if (await _userRepository.UserExists(username, cancellationToken))
-                throw new ConflictException(Errors.UsernameAllreadyExists(username));
+        bool updated = false;
 
+        if (username != null)
+        {
             user.SetUsername(username);
             updated = true;
         }
+
+        //the password check will be moved to the dto
         if (!string.IsNullOrWhiteSpace(password))
         {
-            user.SetPassword(password);
+            string hash = _hasher.HashPassword(password);
+            user.SetPassword(hash);
             updated = true;
         }
 

@@ -7,6 +7,7 @@ using Wane.Application.Common.Abstractions;
 using Wane.Application.User;
 using Wane.Infrastructure.Persistence;
 using Wane.Infrastructure.Persistence.Repositories;
+using Wane.Infrastructure.Security;
 
 namespace Wane.Infrastructure;
 
@@ -38,6 +39,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IHasher, Hasher>();
 
         return services;
     }

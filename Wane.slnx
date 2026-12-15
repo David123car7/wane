@@ -7,6 +7,7 @@
     <Project Path="src/Wane.Infrastructure/Wane.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Wane.Application.Tests/Wane.Application.Tests.csproj" />
     <Project Path="tests/Wane.Domain.Tests/Wane.Domain.Tests.csproj" />
   </Folder>
 </Solution>

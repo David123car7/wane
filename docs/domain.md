@@ -25,7 +25,7 @@ The rules of the domain entities: what each field must satisfy and what an entit
 ### User
 
 - **Username:** 3 to 14 characters, only letters (a-z, A-Z) and digits (0-9). Whitespace and any other character are rejected. Unique. The column allows up to 100 characters, so the limit can be raised without a migration.
-- **Password:** stored only as a hash, never as plain text. The entity receives the hash, so it only checks that the value is not blank and has at most 256 characters, the size of the column. A rule about the plain text, such as a minimum length, is checked before hashing, in the request DTO or the service. The password has no character rule, so spaces are allowed in it.
+- **Password:** stored only as a hash, never as plain text. The entity receives the hash, so it only checks that the value is not blank and has at most 256 characters, the size of the column (`PasswordHashMaxLength`). The plain password is checked before hashing, with `User.ValidatePassword`, which the service calls on create and on edit: it must not be blank and must have 8 to 128 characters (`PasswordMinLength` and `PasswordMaxLength`). The maximum is there because the cost of hashing grows with the input. The request DTO will use the same constants, so the numbers live in one place. The password has no character rule, so spaces are allowed in it.
 - **Single login:** an instance has at most one user. Creating a second one is refused with a conflict. See Login, below, for how this is enforced.
 - **Timestamps:** `CreatedAt` is set on creation and stays the same. `UpdatedAt` is empty on a new user and is set on every change, both in UTC.
 - **Deletion:** a user with profiles cannot be deleted.
@@ -70,6 +70,8 @@ The rules of the domain entities: what each field must satisfy and what an entit
 
 An instance has one login: a username and password. On the first start, if no login exists, Wane creates it from the env variables `WANE_USERNAME` and `WANE_PASSWORD` (the `_FILE` form is also supported, for Docker secrets). If no password is given, Wane generates one and prints it once in the logs.
 
+The first-start code reads the two variables (and their `_FILE` forms) directly, in one place in the Host. This is a small exception to the configuration decision in `development.md`, because these names do not follow the `Section__Key` form that the default providers map. If no login exists and `WANE_USERNAME` is missing, startup fails with a message that names the variable. A password from the variables and a generated one go through the same password policy, so a generated password is always long enough to pass it.
+
 The format of the username is a rule of the `User` entity, described in Entity rules, above.
 
 The rule that only one login can exist is enforced twice:
@@ -86,9 +88,10 @@ Env variables only would leave a plaintext password in configuration and make it
 
 The single login is enforced in the database too because a check in the service only looks before it acts, so it cannot stop two simultaneous creates. Only the database sees every write. A hidden column with a unique index keeps the rule in the entity configuration, with no raw SQL and no change to the `User` entity. The alternative, a unique index over a constant expression written by hand in a migration, is shorter but lives only in the migration file, which the model does not know about, and ties the rule to PostgreSQL syntax.
 
+Startup fails when the username is missing because the login can only be created at first start, with no public registration, so an instance that starts without one would be unusable and nothing in the app could fix it. Stopping early with a clear message is easier to debug than a server that runs and rejects everyone.
+
 ### To Decide
 
-- Whether the password has a minimum length or other policy.
 - Token lifetime and whether refresh tokens are needed.
 - Where the token signing key comes from (env variable, or generated on first start and stored).
 - How streaming players that cannot send an `Authorization` header authenticate.

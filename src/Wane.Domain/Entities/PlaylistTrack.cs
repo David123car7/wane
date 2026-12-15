@@ -6,7 +6,7 @@ namespace Wane.Domain.Entities;
 public class PlaylistTrack
 {
     /// <summary>Unique identifier of the entry.</summary>
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.CreateVersion7();
 
     /// <summary>Identifier of the playlist the track belongs to.</summary>
     public Guid PlaylistId { get; set; }

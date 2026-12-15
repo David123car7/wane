@@ -6,7 +6,7 @@ namespace Wane.Domain.Entities;
 public class Track
 {
     /// <summary>Unique identifier of the track.</summary>
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.CreateVersion7();
 
     /// <summary>Title of the track. Required, unique, up to 100 characters.</summary>
     public string? Title { get; set; }

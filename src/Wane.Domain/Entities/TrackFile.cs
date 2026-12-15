@@ -6,7 +6,7 @@ namespace Wane.Domain.Entities;
 public class TrackFile
 {
     /// <summary>Unique identifier of the file.</summary>
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.CreateVersion7();
 
     /// <summary>Identifier of the track the file belongs to.</summary>
     public Guid TrackId { get; set; }

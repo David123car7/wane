@@ -3,7 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Wane.Application.Common.Abstractions;
+using Wane.Application.User;
 using Wane.Infrastructure.Persistence;
+using Wane.Infrastructure.Persistence.Repositories;
+using Wane.Infrastructure.Security;
 
 namespace Wane.Infrastructure;
 
@@ -13,8 +17,9 @@ namespace Wane.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the database options and the <see cref="WaneDbContext"/>.
+    /// Registers the database options, the <see cref="WaneDbContext"/>, the unit of work and the repositories.
     /// The options are read from the <c>Database</c> configuration section and validated at startup.
+    /// The unit of work and the repositories are scoped, so they share the context of the request.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
     /// <param name="configuration">The application configuration.</param>
@@ -31,6 +36,10 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddDbContext<WaneDbContext>(ConfigureDb);
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IHasher, Hasher>();
 
         return services;
     }

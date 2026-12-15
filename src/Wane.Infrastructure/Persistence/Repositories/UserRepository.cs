@@ -14,8 +14,8 @@ public class UserRepository : IUserRepository
         _context = dbContext;
     }
 
-    public Task<User?> GetUserById(Guid id, CancellationToken cancellationToken = default) =>
-        _context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+    public Task<User?> GetUser(CancellationToken cancellationToken = default) =>
+        _context.Users.FirstOrDefaultAsync(cancellationToken);
 
     public Task<User?> GetUserByName(
         string username,

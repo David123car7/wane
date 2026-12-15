@@ -11,8 +11,8 @@ internal sealed class FakeUserRepository : IUserRepository
 {
     public List<User> Users { get; } = [];
 
-    public Task<User?> GetUserById(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Users.FirstOrDefault(u => u.Id == id));
+    public Task<User?> GetUser(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Users.FirstOrDefault());
 
     public Task<User?> GetUserByName(
         string username,

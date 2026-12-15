@@ -39,15 +39,14 @@ public class UserService
     }
 
     public async Task<UserUpdatedResponse> EditUser(
-        Guid userId,
         string? username,
         string? password,
         CancellationToken cancellationToken = default
     )
     {
         User user =
-            await _userRepository.GetUserById(userId, cancellationToken)
-            ?? throw new NotFoundException(userId);
+            await _userRepository.GetUser(cancellationToken)
+            ?? throw new NotFoundException(Errors.UserNotFound);
 
         // A blank password means "not provided". A given one is checked before anything changes,
         // so a rejected password does not leave the user half edited.

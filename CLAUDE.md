@@ -18,7 +18,8 @@ Before proposing or reviewing anything, read the files in `docs/` and follow wha
 - `docs/proposal.md`: project scope and objectives.
 - `docs/architecture.md`: the Onion architecture and how the code is structured (projects, Application layout, repositories and unit of work, ids).
 - `docs/api.md`: controllers and routes, validation and mapping, error handling, API documentation.
-- `docs/domain.md`: the rules of the domain entities, the login and the profiles.
+- `docs/domain.md`: the rules of the domain entities and the profiles.
+- `docs/authentication.md`: the single login, the first-start seeding and the tokens.
 - `docs/development.md`: run locally (database, migrations), configuration and testing.
 - Decisions are sections inside these files, each with Decision, Why and To Decide. Edit a decision in place when it changes. A new topic (for example streaming or transcoding) gets its own file in `docs/` when the feature is built.
 

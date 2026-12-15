@@ -43,7 +43,7 @@ dotnet user-secrets set "Database:Password" "<password>" --project src/Wane.Host
 
 ### Set the first login
 
-An instance has one login, created at the first start (see Login in `domain.md`). Wane reads two settings for it:
+An instance has one login, created at the first start (see `authentication.md`). Wane reads two settings for it:
 
 - `WANE_USERNAME`: required when no login exists. 3 to 14 characters, only letters and digits. If it is missing, the application stops at startup with a message that names it.
 - `WANE_PASSWORD`: optional. 8 to 128 characters. If it is missing, Wane generates one and prints it once in the log.
@@ -229,7 +229,7 @@ The default providers already give the right precedence for this setup: environm
 
 ### Possible change: Docker secrets
 
-Environment variables are visible with `docker inspect`. Secrets could instead be mounted as files and read with a `_FILE` convention (the Postgres image supports `POSTGRES_PASSWORD_FILE`; the API would need a small step or the key-per-file provider). The first-start login settings do not support it for now. It is an option for them too, listed in the Login To Decide in `domain.md`, not a planned feature.
+Environment variables are visible with `docker inspect`. Secrets could instead be mounted as files and read with a `_FILE` convention (the Postgres image supports `POSTGRES_PASSWORD_FILE`; the API would need a small step or the key-per-file provider). The first-start login settings do not support it for now. It is an option for them too, listed in the To Decide of The login in `authentication.md`, not a planned feature.
 - Pros: the value does not appear as an environment variable.
 - Cons: extra code in the API and a slightly more complex Compose file.
 

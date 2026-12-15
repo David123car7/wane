@@ -1,13 +1,16 @@
+using Wane.Api;
 using Wane.Application;
-using Wane.Application.User;
 using Wane.Infrastructure;
-using Wane.Infrastructure.Persistence.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
+builder.Services.AddApi();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.MapControllers();
 
 app.Run();

@@ -69,6 +69,40 @@ internal static class Guard
         }
     }
 
+    /// <summary>Requires exactly <paramref name="length"/> characters.</summary>
+    public static void ExactLength(
+        string value,
+        int length,
+        [CallerArgumentExpression(nameof(value))] string? paramName = null
+    )
+    {
+        if (value.Length != length)
+        {
+            throw new ArgumentOutOfRangeException(
+                paramName,
+                value.Length,
+                $"The value must have exactly {length} characters."
+            );
+        }
+    }
+
+    /// <summary>Requires a date that is not before <paramref name="min"/>.</summary>
+    public static void MinDate(
+        DateTime date,
+        DateTime min,
+        [CallerArgumentExpression(nameof(date))] string? paramName = null
+    )
+    {
+        if (date < min)
+        {
+            throw new ArgumentOutOfRangeException(
+                paramName,
+                date,
+                $"The date must be at least {min}."
+            );
+        }
+    }
+
     /// <summary>Requires only ASCII letters and digits.</summary>
     public static void OnlyLettersAndDigits(
         string value,

@@ -20,8 +20,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable("users");
         builder.HasKey(p => p.Id);
         builder.HasIndex(p => p.Username).IsUnique();
-        builder.Property(p => p.Username).IsRequired().HasMaxLength(100);
-        builder.Property(p => p.Password).IsRequired().HasMaxLength(256);
+        builder.Property(p => p.Username).IsRequired().HasMaxLength(User.UsernameMaxLength);
+        builder.Property(p => p.Password).IsRequired().HasMaxLength(User.PasswordHashMaxLength);
         builder.Property(p => p.CreatedAt).IsRequired();
         builder.Property(p => p.UpdatedAt);
 

@@ -15,6 +15,7 @@ public class WaneDbContext : DbContext
     public DbSet<TrackFile> TrackFiles { get; set; }
     public DbSet<Playlist> Playlists { get; set; }
     public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     /// <summary>Creates the context with the given options.</summary>
     /// <param name="options">The options that configure the context, such as the database provider.</param>

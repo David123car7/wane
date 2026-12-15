@@ -26,8 +26,11 @@ See `docs/proposal.md` for the full scope.
 
 ```
 dotnet build
+dotnet test
 dotnet run --project src/Wane.Host
 ```
+
+The application needs a running database and some settings. See [Development](docs/development.md).
 
 ## Documentation
 

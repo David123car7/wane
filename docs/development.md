@@ -41,6 +41,18 @@ The application reads its configuration from `appsettings.json`, `appsettings.De
 dotnet user-secrets set "Database:Password" "<password>" --project src/Wane.Host
 ```
 
+The key that signs the login tokens is also a secret, and it is required: the application does not start without it. It needs at least 32 characters. This command, written for fish, generates a random one (64 characters) and stores it in user secrets:
+
+```
+dotnet user-secrets set "Token:SigningKey" (openssl rand -base64 48) --project src/Wane.Host
+```
+
+In bash or zsh, write the generator as `$(openssl rand -base64 48)`. The token lifetimes (`Token:AccessTokenMinutes` and `Token:RefreshTokenDays`) are not secret, so they are in `appsettings.json`. To check that the key is set, without printing the other secrets:
+
+```
+dotnet user-secrets list --project src/Wane.Host | grep Token
+```
+
 ### Set the first login
 
 An instance has one login, created at the first start (see `authentication.md`). Wane reads two settings for it:
@@ -79,6 +91,23 @@ A `.env` file is not used for this when the application runs with `dotnet run`: 
 dotnet build
 dotnet run --project src/Wane.Host
 ```
+
+The application needs the database to be running, the database password and the signing key in user secrets, and, on the first start, the login settings (see the sections above). It stops at startup with a message if one is missing.
+
+### Run the tests
+
+```
+dotnet test
+```
+
+This runs every test project of the solution. To run one project, give its path, and to run a single test, filter by name:
+
+```
+dotnet test tests/Wane.Domain.Tests
+dotnet test --filter "FullyQualifiedName~SetValidUsername"
+```
+
+The unit tests need neither the database nor any setting: they use no secrets and no running containers. The integration tests, once they exist, will need Docker (see Testing, below).
 
 ### Database migrations
 
@@ -220,7 +249,7 @@ Settings are read with the options pattern. Each concern has its own section (fo
 
 Where values live:
 - `appsettings.json` and `appsettings.Development.json` are committed and hold only non-secret settings. Values that must be supplied per environment (database host, name, username) are empty in `appsettings.json`.
-- Secrets (the database password, later the token signing key) are never in JSON files. In development they are stored with user secrets on the Host project. In deployment they are environment variables.
+- Secrets (the database password and the token signing key) are never in JSON files. In development they are stored with user secrets on the Host project. In deployment they are environment variables.
 - Docker Compose reads `deploy/.env` and passes the values to the containers as environment variables (`Database__Password`, `Database__Host`, and so on). The `.env` file is not committed. `deploy/.env.example` is committed and lists every variable with placeholder values.
 
 ### Why

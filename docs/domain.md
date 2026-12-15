@@ -68,9 +68,9 @@ The rules of the domain entities: what each field must satisfy and what an entit
 
 ### Decision
 
-An instance has one login: a username and password. On the first start, if no login exists, Wane creates it from the env variables `WANE_USERNAME` and `WANE_PASSWORD` (the `_FILE` form is also supported, for Docker secrets). If no password is given, Wane generates one and prints it once in the logs.
+An instance has one login: a username and password. On the first start, if no login exists, Wane creates it from the env variables `WANE_USERNAME` and `WANE_PASSWORD`. If no password is given, Wane generates one and prints it once in the logs.
 
-The first-start code reads the two variables (and their `_FILE` forms) directly, in one place in the Host. This is a small exception to the configuration decision in `development.md`, because these names do not follow the `Section__Key` form that the default providers map. If no login exists and `WANE_USERNAME` is missing, startup fails with a message that names the variable. A password from the variables and a generated one go through the same password policy, so a generated password is always long enough to pass it.
+The first-start code reads the two settings from the application's configuration, in one place in the Host. The names are flat keys, so the default providers supply them with no change to the configuration decision in `development.md`: from environment variables in Docker, and from user secrets in development. If no login exists and `WANE_USERNAME` is missing, startup fails with a message that names the variable. A password from the variables and a generated one go through the same password policy, so a generated password is always long enough to pass it.
 
 The format of the username is a rule of the `User` entity, described in Entity rules, above.
 
@@ -96,6 +96,7 @@ Startup fails when the username is missing because the login can only be created
 - Where the token signing key comes from (env variable, or generated on first start and stored).
 - How streaming players that cannot send an `Authorization` header authenticate.
 - Rate limit or lockout settings.
+- Whether the login settings can also be read from files (a `_FILE` form such as `WANE_PASSWORD_FILE`), for Docker secrets. It is an option, not a planned feature. See Possible change: Docker secrets, in `development.md`.
 
 ## Profiles
 

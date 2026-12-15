@@ -41,6 +41,38 @@ The application reads its configuration from `appsettings.json`, `appsettings.De
 dotnet user-secrets set "Database:Password" "<password>" --project src/Wane.Host
 ```
 
+### Set the first login
+
+An instance has one login, created at the first start (see Login in `domain.md`). Wane reads two settings for it:
+
+- `WANE_USERNAME`: required when no login exists. 3 to 14 characters, only letters and digits. If it is missing, the application stops at startup with a message that names it.
+- `WANE_PASSWORD`: optional. 8 to 128 characters. If it is missing, Wane generates one and prints it once in the log.
+
+The settings are only read when no login exists. After the first start the login is in the database, and they are ignored.
+
+For local development, store them in user secrets on the Host project, next to the database password:
+
+```
+dotnet user-secrets set "WANE_USERNAME" "<username>" --project src/Wane.Host
+dotnet user-secrets set "WANE_PASSWORD" "<password>" --project src/Wane.Host
+```
+
+Or set them for a single run:
+
+```
+env WANE_USERNAME=<username> WANE_PASSWORD=<password> dotnet run --project src/Wane.Host
+```
+
+Remove a setting from the user secrets, for example to test the generated password:
+
+```
+dotnet user-secrets remove "WANE_PASSWORD" --project src/Wane.Host
+```
+
+The same command with `"WANE_USERNAME"` removes the username. A variable that is set in the shell is not removed this way, and it wins over the user secrets.
+
+A `.env` file is not used for this when the application runs with `dotnet run`: only Docker Compose reads `deploy/.env`. When the Host runs in a container, set the same names in `deploy/.env` and pass them to the Host service as environment variables, and add them to `deploy/.env.example` with placeholder values.
+
 ### Run the application
 
 ```
@@ -197,7 +229,7 @@ The default providers already give the right precedence for this setup: environm
 
 ### Possible change: Docker secrets
 
-Environment variables are visible with `docker inspect`. Secrets could instead be mounted as files and read with a `_FILE` convention (the Postgres image supports `POSTGRES_PASSWORD_FILE`; the API would need a small step or the key-per-file provider). The Login decision in `domain.md` already commits to the `_FILE` form for the login password.
+Environment variables are visible with `docker inspect`. Secrets could instead be mounted as files and read with a `_FILE` convention (the Postgres image supports `POSTGRES_PASSWORD_FILE`; the API would need a small step or the key-per-file provider). The first-start login settings do not support it for now. It is an option for them too, listed in the Login To Decide in `domain.md`, not a planned feature.
 - Pros: the value does not appear as an environment variable.
 - Cons: extra code in the API and a slightly more complex Compose file.
 

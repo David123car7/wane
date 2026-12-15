@@ -10,5 +10,5 @@ public interface IUserRepository
         CancellationToken cancellationToken = default
     );
     public void CreateUser(User user);
-    public Task<bool> UserExists(string username, CancellationToken cancellationToken = default);
+    public Task<bool> AnyUserExists(CancellationToken cancellationToken = default);
 }

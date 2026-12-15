@@ -24,6 +24,6 @@ public class UserRepository : IUserRepository
 
     public void CreateUser(User user) => _context.Users.Add(user);
 
-    public Task<bool> UserExists(string username, CancellationToken cancellationToken = default) =>
-        _context.Users.AnyAsync(u => u.Username == username, cancellationToken);
+    public Task<bool> AnyUserExists(CancellationToken cancellationToken = default) =>
+        _context.Users.AnyAsync(cancellationToken);
 }

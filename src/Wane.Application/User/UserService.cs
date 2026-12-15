@@ -26,8 +26,8 @@ public class UserService
         if (string.IsNullOrWhiteSpace(password))
             throw new ArgumentNullException(nameof(password));
 
-        if (await _userRepository.UserExists(username, cancellationToken))
-            throw new ConflictException(Errors.UsernameAllreadyExists(username));
+        if (await _userRepository.AnyUserExists(cancellationToken))
+            throw new ConflictException(Errors.UserAllreadyCreated);
 
         string hash = _hasher.HashPassword(password);
         User user = new(username, hash);

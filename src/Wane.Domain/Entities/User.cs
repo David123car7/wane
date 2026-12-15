@@ -12,7 +12,7 @@ public class User
     public const int UsernameMinLength = 3;
 
     /// <summary>Maximum length of a username.</summary>
-    public const int UsernameMaxLength = 30;
+    public const int UsernameMaxLength = 14;
 
     /// <summary>Maximum length of the stored password hash.</summary>
     public const int PasswordMaxLength = 256;
@@ -20,7 +20,7 @@ public class User
     /// <summary>Unique identifier of the user.</summary>
     public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    /// <summary>Name used to log in. Required, unique, 3 to 30 characters, letters and digits only.</summary>
+    /// <summary>Name used to log in. Required, unique, 3 to 14 characters, letters and digits only.</summary>
     public string? Username { get; private set; }
 
     /// <summary>Hashed password of the user. Required, up to 256 characters. Never the plain text.</summary>

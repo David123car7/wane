@@ -51,29 +51,28 @@ There are three routes: login (username and password), refresh (a refresh token)
 
 The refresh token has these rules:
 - It is an opaque random value of 32 bytes from the cryptographic generator, not a JWT.
-- Only its SHA-256 hash is stored, in a `refresh_tokens` table, with the user, the family, the creation and expiry times and whether it was revoked. The token itself is shown once and never stored.
-- A user can have several families at once, one for each device that is signed in.
-- Changing the password revokes all the refresh tokens of the user, in every family.
+- Only its SHA-256 hash is stored, in a `refresh_tokens` table, with the creation and expiry times and whether it was revoked. The token itself is shown once and never stored. The table has no user, because the instance has a single login.
+- Several can be valid at once, one for each device that is signed in.
+- Changing the password revokes all the refresh tokens.
 
 #### Refresh token rotation
 
-A refresh token is used once. Every refresh issues a new refresh token and invalidates the one that was presented, so at any moment a session has exactly one valid refresh token. This must be implemented, together with the reuse detection below. Rotation without reuse detection protects nothing.
+A refresh token is used once. Every refresh issues a new refresh token and invalidates the one that was presented, so each device has exactly one valid refresh token at a time. This must be implemented, together with the reuse detection below. Rotation without reuse detection protects nothing.
 
-- **Family.** Every login starts a new family, a random id. A token issued by a refresh belongs to the family of the token it replaces. So a family is the chain of tokens of one login: one session on one device.
-- **Rotation.** A refresh request with a valid token revokes that token, and returns a new access token and a new refresh token of the same family. The new token gets a new 30 day expiry.
-- **Reuse detection.** If a token that is already revoked is presented again, someone has probably copied it: the owner and the thief now hold the same token, and only one of them can have used it first. Wane revokes the whole family, which includes the newest token that is still valid, and answers 401. Whoever holds a token of that family, the owner or the thief, must log in again. The other families, which are the other devices, are not affected.
+- **Rotation.** A refresh request with a valid token revokes that token, and returns a new access token and a new refresh token. The new token gets a new 30 day expiry.
+- **Reuse detection.** If a token that is already revoked is presented again, someone has probably copied it: the owner and the thief now hold the same token, and only one of them can have used it first. Wane revokes all the refresh tokens, which includes the newest one that is still valid, and answers 401. Everyone, the owner on every device and the thief, must log in again.
 - **Expired token.** A token past its expiry is refused with a 401 and does not count as reuse, since it is what normally happens when a device is not used for a long time.
-- **Logout** revokes the refresh token that is presented, which ends that session.
+- **Logout** revokes the refresh token that is presented, which ends the session of that device.
 
-For example: the owner logs in and gets token A (family F). Later A is refreshed and the owner gets token B, so A is revoked. If a thief who copied A now presents it, A is revoked, so the whole family F is revoked, B included, and both the thief and the owner are logged out. If instead the thief used the copy of A before the owner, the thief gets B, and when the owner presents A afterwards, the same happens. The theft is detected whichever of them comes first.
+For example: the owner logs in and gets token A. Later A is refreshed and the owner gets token B, so A is revoked. If a thief who copied A now presents it, A is already revoked, so every refresh token is revoked, B included, and both the thief and the owner are logged out. If instead the thief used the copy of A before the owner, the thief gets B, and when the owner presents A afterwards, the same happens. The theft is detected whichever of them comes first.
 
 ### Why
 
 A short access token limits the damage of one that leaks: it stops working in 15 minutes. The refresh token keeps the owner signed in without a long-lived access token. A single long-lived token would be simpler, but a stolen one would stay valid for weeks and could not be revoked.
 
-The refresh token is a random value and only its hash is stored, so a copy of the database does not give usable tokens. A high-entropy value does not need a slow hash like a password does, so SHA-256 is enough and allows a direct lookup. Rotation, with the revocation of the family when a revoked token is reused, turns a stolen token into something that is noticed and cut off, instead of a silent second session. Without rotation, a copied refresh token would work for the full 30 days, and nothing on the server could tell the thief from the owner.
+The refresh token is a random value and only its hash is stored, so a copy of the database does not give usable tokens. A high-entropy value does not need a slow hash like a password does, so SHA-256 is enough and allows a direct lookup. Rotation, with the revocation of all the tokens when a revoked one is reused, turns a stolen token into something that is noticed and cut off, instead of a silent second session. Without rotation, a copied refresh token would work for the full 30 days, and nothing on the server could tell the thief from the owner.
 
-Reuse revokes the family and not all the tokens of the user because the family is the session that was compromised. The other devices have their own families and were not involved, so they stay signed in. A password change is different, since it says that the credentials themselves are in doubt, so it revokes every family.
+Reuse revokes all the tokens, with no user id and no token family, because the instance has a single login and a personal instance has few devices. The table stays small and the rule is one query. The cost is that a theft on one device also signs out the others, which is an acceptable price here. A password change revokes all the tokens for the same reason: the credentials themselves are in doubt.
 
 The tokens are in the response body because there is no web client yet. A cookie only helps browsers.
 
@@ -82,6 +81,10 @@ The tokens are in the response body because there is no web client yet. A cookie
 When a web client exists, the refresh token could be set as an `HttpOnly` cookie instead of being returned in the body.
 - Pros: scripts in the page cannot read it, which limits the damage of an injected script.
 - Cons: it needs cookie settings (`Secure`, `SameSite`) and protection against cross-site requests on the refresh route, and it is no help to clients that are not browsers.
+
+### Possible change: token families
+
+If signing out every device on reuse becomes a problem, each login can start a family, a random id that every token of that login carries and passes on to the token that replaces it. Reuse then revokes only the family, and the other devices stay signed in. It needs a family id column and a query by family. It is not planned.
 
 ### To Decide
 

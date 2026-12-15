@@ -236,9 +236,7 @@ Environment variables are visible with `docker inspect`. Secrets could instead b
 ### To Decide
 
 - Whether to add `_FILE` / Docker secrets support, and for which secrets.
-- Where the token signing key comes from (see Login in `domain.md`).
 - Whether the database settings stay as separate parts (host, port, name, username, password) or become one connection string.
-- Where shared options such as the token settings live, since both Api and the code that issues tokens need them.
 - Whether `POSTGRES_DB` moves into `.env`, so the database name is defined in one place.
 
 ## Testing

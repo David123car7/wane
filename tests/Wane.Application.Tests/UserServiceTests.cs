@@ -179,4 +179,66 @@ public class UserServiceTests
         Assert.Equal("some-hash", user.Password);
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength)]
+    [InlineData(User.PasswordMaxLength)]
+    public async Task CreateUserWithValidPasswordLength(int length)
+    {
+        var password = new string('c', length);
+
+        await _service.CreateUser("anna", password);
+
+        var stored = Assert.Single(_repository.Users);
+        Assert.Equal(_hasher.HashPassword(password), stored.Password);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength - 1)]
+    [InlineData(User.PasswordMaxLength + 1)]
+    public async Task CreateUserWithInvalidPasswordLength(int length)
+    {
+        var password = new string('c', length);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _service.CreateUser("anna", password)
+        );
+
+        Assert.Empty(_repository.Users);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength)]
+    [InlineData(User.PasswordMaxLength)]
+    public async Task EditUserWithValidPasswordLength(int length)
+    {
+        var user = AddUser();
+        var password = new string('c', length);
+
+        await _service.EditUser(user.Id, null, password);
+
+        Assert.Equal(_hasher.HashPassword(password), user.Password);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength - 1)]
+    [InlineData(User.PasswordMaxLength + 1)]
+    public async Task EditUserWithInvalidPasswordLengthChangesNothing(int length)
+    {
+        var user = AddUser();
+        var password = new string('c', length);
+
+        // The username is valid, but it must not be applied when the password is rejected
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _service.EditUser(user.Id, "maria", password)
+        );
+
+        Assert.Equal("anna", user.Username);
+        Assert.Equal("some-hash", user.Password);
+        Assert.Null(user.UpdatedAt);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
 }

@@ -23,8 +23,7 @@ public class UserService
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrWhiteSpace(password))
-            throw new ArgumentNullException(nameof(password));
+        User.ValidatePassword(password);
 
         if (await _userRepository.AnyUserExists(cancellationToken))
             throw new ConflictException(Errors.UserAllreadyCreated);
@@ -50,6 +49,12 @@ public class UserService
             await _userRepository.GetUserById(userId, cancellationToken)
             ?? throw new NotFoundException(userId);
 
+        // A blank password means "not provided". A given one is checked before anything changes,
+        // so a rejected password does not leave the user half edited.
+        string? newPassword = string.IsNullOrWhiteSpace(password) ? null : password;
+        if (newPassword != null)
+            User.ValidatePassword(newPassword);
+
         bool updated = false;
 
         if (username != null)
@@ -58,10 +63,9 @@ public class UserService
             updated = true;
         }
 
-        //the password check will be moved to the dto
-        if (!string.IsNullOrWhiteSpace(password))
+        if (newPassword != null)
         {
-            string hash = _hasher.HashPassword(password);
+            string hash = _hasher.HashPassword(newPassword);
             user.SetPassword(hash);
             updated = true;
         }

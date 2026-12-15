@@ -14,8 +14,14 @@ public class User
     /// <summary>Maximum length of a username.</summary>
     public const int UsernameMaxLength = 14;
 
-    /// <summary>Maximum length of the stored password hash.</summary>
-    public const int PasswordMaxLength = 256;
+    /// <summary>Minimum length of a plain password, checked before it is hashed.</summary>
+    public const int PasswordMinLength = 8;
+
+    /// <summary>Maximum length of a plain password, checked before it is hashed.</summary>
+    public const int PasswordMaxLength = 128;
+
+    /// <summary>Maximum length of the stored password hash, the size of the column.</summary>
+    public const int PasswordHashMaxLength = 256;
 
     /// <summary>Unique identifier of the user.</summary>
     public Guid Id { get; private set; } = Guid.CreateVersion7();
@@ -42,7 +48,7 @@ public class User
     /// <exception cref="ArgumentOutOfRangeException">A value has a length outside its limits.</exception>
     public User(string username, string password)
     {
-        ValidatePassword(password);
+        ValidatePasswordHash(password);
         ValidateUsername(username);
 
         Password = password;
@@ -52,10 +58,10 @@ public class User
     /// <summary>Replaces the password hash and updates <see cref="UpdatedAt"/>. The old hash is kept if the new one is invalid.</summary>
     /// <param name="password">The new password hash, never the plain text.</param>
     /// <exception cref="ArgumentException">The value is blank.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">The value is longer than <see cref="PasswordMaxLength"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value is longer than <see cref="PasswordHashMaxLength"/>.</exception>
     public void SetPassword(string password)
     {
-        ValidatePassword(password);
+        ValidatePasswordHash(password);
         Password = password;
         UpdatedAt = DateTime.UtcNow;
     }
@@ -78,9 +84,22 @@ public class User
         Guard.OnlyLettersAndDigits(username);
     }
 
-    private static void ValidatePassword(string password)
+    /// <summary>
+    /// Checks a plain password against the password policy. It is static because it runs before the
+    /// password is hashed, when no user exists yet. Nothing is stored.
+    /// </summary>
+    /// <param name="password">The plain password, from <see cref="PasswordMinLength"/> to <see cref="PasswordMaxLength"/> characters.</param>
+    /// <exception cref="ArgumentException">The value is blank.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value has a length outside the limits.</exception>
+    public static void ValidatePassword(string password)
     {
         Guard.NotBlank(password);
-        Guard.MaxLength(password, PasswordMaxLength);
+        Guard.LengthBetween(password, PasswordMinLength, PasswordMaxLength);
+    }
+
+    private static void ValidatePasswordHash(string passwordHash)
+    {
+        Guard.NotBlank(passwordHash);
+        Guard.MaxLength(passwordHash, PasswordHashMaxLength);
     }
 }

@@ -25,7 +25,7 @@ public class UserTests
     }
 
     [Theory]
-    [InlineData(User.PasswordMaxLength)]
+    [InlineData(User.PasswordHashMaxLength)]
     public void CreateUserWithValidPasswordLength(int length)
     {
         var password = new string('c', length);
@@ -63,7 +63,7 @@ public class UserTests
     }
 
     [Theory]
-    [InlineData(User.PasswordMaxLength + 1)]
+    [InlineData(User.PasswordHashMaxLength + 1)]
     public void CreateUserWithInvalidPasswordLength(int length)
     {
         var password = new string('c', length);
@@ -92,7 +92,7 @@ public class UserTests
     }
 
     [Theory]
-    [InlineData(User.PasswordMaxLength)]
+    [InlineData(User.PasswordHashMaxLength)]
     public void SetValidPasswordLength(int length)
     {
         var user = new User("anna", "some-hash");
@@ -141,7 +141,7 @@ public class UserTests
     }
 
     [Theory]
-    [InlineData(User.PasswordMaxLength + 1)]
+    [InlineData(User.PasswordHashMaxLength + 1)]
     public void SetPasswordWithInvalidLength(int length)
     {
         var user = new User("anna", "some-hash");
@@ -149,5 +149,33 @@ public class UserTests
         Assert.Throws<ArgumentOutOfRangeException>(() => user.SetPassword(password));
         Assert.Equal("some-hash", user.Password);
         Assert.Null(user.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength)]
+    [InlineData(User.PasswordMaxLength)]
+    public void ValidatePasswordWithValidLength(int length)
+    {
+        var password = new string('c', length);
+        var exception = Record.Exception(() => User.ValidatePassword(password));
+        Assert.Null(exception);
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength - 1)]
+    [InlineData(User.PasswordMaxLength + 1)]
+    public void ValidatePasswordWithInvalidLength(int length)
+    {
+        var password = new string('c', length);
+        Assert.Throws<ArgumentOutOfRangeException>(() => User.ValidatePassword(password));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("        ")]
+    public void ValidatePasswordWithBlankPassword(string password)
+    {
+        Assert.Throws<ArgumentException>(() => User.ValidatePassword(password));
     }
 }

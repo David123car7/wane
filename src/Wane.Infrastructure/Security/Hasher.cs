@@ -1,6 +1,7 @@
 namespace Wane.Infrastructure.Security;
 
 using Microsoft.AspNetCore.Identity;
+using Wane.Application.Common.Abstractions;
 
 /// <summary>
 /// Hashes and verifies passwords with the framework's <see cref="PasswordHasher{TUser}"/>.
@@ -35,7 +36,8 @@ public sealed class Hasher : IHasher
     public bool VerifyHash(string hash, string password)
     {
         var result = _passwordHasher.VerifyHashedPassword(User, hash, password);
-        return result is PasswordVerificationResult.Success
-            or PasswordVerificationResult.SuccessRehashNeeded;
+        return result
+            is PasswordVerificationResult.Success
+                or PasswordVerificationResult.SuccessRehashNeeded;
     }
 }

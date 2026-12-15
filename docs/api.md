@@ -114,5 +114,5 @@ Because the document is generated separately from the interface, switching later
 
 - Whether the documentation page is exposed only in Development or also in deployment.
 - The route where the page and the OpenAPI document are served.
-- How authenticated endpoints are shown and tried, once login is built (see Login in `domain.md`).
+- How authenticated endpoints are shown and tried, once login is built (see `authentication.md`).
 - API versioning and how it affects the generated documents (see Controllers and routes, above).

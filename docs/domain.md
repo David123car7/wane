@@ -80,7 +80,24 @@ The rule that only one login can exist is enforced twice:
 
 The password is stored hashed in the database. After the first start the database is the source of truth, the env variables are no longer used, and the password can be changed from the app.
 
-After login, the API issues short-lived tokens validated by the ASP.NET Core JWT bearer middleware. Hashing uses the framework's `PasswordHasher`, with no custom cryptography. The login endpoint has rate limiting or lockout. Wane does not handle HTTPS itself and must run behind a reverse proxy with HTTPS.
+Hashing uses the framework's `PasswordHasher`, with no custom cryptography. Wane does not handle HTTPS itself and must run behind a reverse proxy with HTTPS.
+
+A login gives two tokens, both returned in the JSON body of the response, so any client can use them:
+- **Access token:** a JWT, valid for 15 minutes, validated by the ASP.NET Core JWT bearer middleware. The client sends it on every request.
+- **Refresh token:** valid for 30 days, used to get a new pair of tokens when the access token expires.
+
+There are three routes: login (username and password), refresh (a refresh token) and logout (revokes a refresh token). A failed login gives the same 401 message whether the username or the password is wrong, so the response does not say which one it was.
+
+The refresh token has these rules:
+- It is an opaque random value of 32 bytes from the cryptographic generator, not a JWT.
+- Only its SHA-256 hash is stored, in a `refresh_tokens` table, with the user, the creation and expiry times and whether it was revoked. The token itself is shown once and never stored.
+- It rotates. Each refresh revokes the token that was used and issues a new one. If a revoked token is used again, it may have been stolen, so all the refresh tokens of the user are revoked.
+- Changing the password revokes all the refresh tokens of the user.
+- A user can have several at once, one for each device that is signed in.
+
+The key that signs the access tokens comes from configuration, like the database password: user secrets in development, an environment variable in Docker. It is required, and must have at least 32 characters. If it is missing or shorter, the application stops at startup with a message that names the setting. The token settings (the key and the two lifetimes) are an options class defined in Application, bound and validated at startup in Infrastructure, because the code that issues tokens and the Api both need them.
+
+The login and refresh routes are protected by ASP.NET Core's built-in rate limiter, per client address. There is no account lockout.
 
 ### Why
 
@@ -90,12 +107,26 @@ The single login is enforced in the database too because a check in the service 
 
 Startup fails when the username is missing because the login can only be created at first start, with no public registration, so an instance that starts without one would be unusable and nothing in the app could fix it. Stopping early with a clear message is easier to debug than a server that runs and rejects everyone.
 
+A short access token limits the damage of one that leaks: it stops working in 15 minutes. The refresh token keeps the owner signed in without a long-lived access token. A single long-lived token would be simpler, but a stolen one would stay valid for weeks and could not be revoked.
+
+The refresh token is a random value and only its hash is stored, so a copy of the database does not give usable tokens. A high-entropy value does not need a slow hash like a password does, so SHA-256 is enough and allows a direct lookup. Rotation, with the revocation of all tokens when a revoked one is reused, turns a stolen token into something that is noticed and cut off, instead of a silent second session.
+
+The signing key is in configuration, and not in the database, so a copy of the database does not give the key, and the operator controls when it changes. Generating it on every start would log everyone out at each restart. Failing at startup, as for the username, is better than running with a key that is missing or weak.
+
+The rate limiter slows down guessing without touching the database. Account lockout is not used because the instance has a single login, so anyone could lock the owner out on purpose by failing on purpose.
+
+The tokens are in the response body because there is no web client yet. A cookie only helps browsers.
+
+### Possible change: refresh token in a cookie
+
+When a web client exists, the refresh token could be set as an `HttpOnly` cookie instead of being returned in the body.
+- Pros: scripts in the page cannot read it, which limits the damage of an injected script.
+- Cons: it needs cookie settings (`Secure`, `SameSite`) and protection against cross-site requests on the refresh route, and it is no help to clients that are not browsers.
+
 ### To Decide
 
-- Token lifetime and whether refresh tokens are needed.
-- Where the token signing key comes from (env variable, or generated on first start and stored).
 - How streaming players that cannot send an `Authorization` header authenticate.
-- Rate limit or lockout settings.
+- The numbers of the rate limit (attempts and window), and how Wane sees the client address behind a reverse proxy. Without forwarded headers and a list of trusted proxies, every client has the address of the proxy and shares one limit.
 - Whether the login settings can also be read from files (a `_FILE` form such as `WANE_PASSWORD_FILE`), for Docker secrets. It is an option, not a planned feature. See Possible change: Docker secrets, in `development.md`.
 
 ## Profiles

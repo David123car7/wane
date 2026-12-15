@@ -4,6 +4,7 @@ How to run, configure and test Wane locally.
 
 Contents:
 - Run locally (requirements, database, application, migrations)
+- Add a project (class libraries, test projects, executables)
 - Configuration
 - Testing
 
@@ -77,6 +78,105 @@ dotnet ef migrations remove \
   --project src/Wane.Infrastructure \
   --startup-project src/Wane.Host
 ```
+
+## Add a project
+
+Every command runs from the repository root. The solution file is `Wane.slnx`. Projects target `net10.0` with nullable reference types and implicit usings enabled, which the templates already set. After any of the steps below, run `dotnet build` and `dotnet test`.
+
+The steps are the same for every kind of project:
+1. Create it with `dotnet new`, with the name (`-n`) and the folder (`-o`).
+2. Add it to the solution, in the `src` or `tests` solution folder.
+3. Add the project references it needs.
+4. Add the packages it needs.
+
+Names follow `Wane.<Name>`. Source projects go in `src/`, and test projects in `tests/` with the suffix `.Tests`.
+
+### Add a test project
+
+The test frameworks are decided in Testing, below: xUnit for every test project. The template name is `xunit`. To see the templates installed on this machine:
+
+```
+dotnet new list xunit
+```
+
+Domain tests (`tests/Wane.Domain.Tests`), which need only Domain:
+
+```
+dotnet new xunit -n Wane.Domain.Tests -o tests/Wane.Domain.Tests
+dotnet sln Wane.slnx add tests/Wane.Domain.Tests --solution-folder tests
+dotnet add tests/Wane.Domain.Tests reference src/Wane.Domain
+```
+
+Application tests (`tests/Wane.Application.Tests`), which test the services with fake repositories:
+
+```
+dotnet new xunit -n Wane.Application.Tests -o tests/Wane.Application.Tests
+dotnet sln Wane.slnx add tests/Wane.Application.Tests --solution-folder tests
+dotnet add tests/Wane.Application.Tests reference src/Wane.Application src/Wane.Domain
+```
+
+Integration tests (`tests/Wane.IntegrationTests`), which cover the repositories and the API against a real PostgreSQL started with Testcontainers:
+
+```
+dotnet new xunit -n Wane.IntegrationTests -o tests/Wane.IntegrationTests
+dotnet sln Wane.slnx add tests/Wane.IntegrationTests --solution-folder tests
+dotnet add tests/Wane.IntegrationTests reference src/Wane.Host src/Wane.Infrastructure
+dotnet add tests/Wane.IntegrationTests package Microsoft.AspNetCore.Mvc.Testing
+dotnet add tests/Wane.IntegrationTests package Testcontainers.PostgreSql
+```
+
+Notes:
+- A new test project contains a sample `UnitTest1.cs`. Delete it.
+- `WebApplicationFactory` needs the Host's entry point to be visible to the test project. When the first API test is written, make `Program` accessible (a `public partial class Program` declaration at the end of the Host's `Program.cs`).
+- Run the tests with `dotnet test`, for the whole solution, or `dotnet test tests/Wane.Domain.Tests` for one project. To run a single test, filter by name: `dotnet test --filter "FullyQualifiedName~SetValidUsername"`.
+
+### Add a source project
+
+A class library, for a new layer or a shared piece. Example for a library called `Wane.Example`:
+
+```
+dotnet new classlib -n Wane.Example -o src/Wane.Example
+dotnet sln Wane.slnx add src/Wane.Example --solution-folder src
+dotnet add src/Wane.Example reference src/Wane.Domain
+```
+
+Delete the sample `Class1.cs` that the template creates. The projects an existing project may reference follow the dependency rule in Onion architecture and the projects (see `architecture.md`):
+
+```
+Host -> Api, Application, Infrastructure
+Api -> Application -> Domain
+Infrastructure -> Application, Domain
+```
+
+Domain references nothing. Never add a reference that points outward, such as Application to Infrastructure, because the compiler would then allow code that breaks the architecture.
+
+### Add an executable
+
+A project that runs, such as a second host (a transcoding worker is the example in the architecture decision). It references the layers it needs and wires them through their registration methods, like `Wane.Host` does.
+
+```
+dotnet new web -n Wane.Example -o src/Wane.Example          # a web application
+dotnet new worker -n Wane.Example -o src/Wane.Example       # a background worker
+dotnet sln Wane.slnx add src/Wane.Example --solution-folder src
+dotnet add src/Wane.Example reference src/Wane.Application src/Wane.Infrastructure
+dotnet run --project src/Wane.Example
+```
+
+### Packages and references
+
+```
+dotnet add <project> package <PackageName> --version <version>   # add a package
+dotnet remove <project> package <PackageName>                    # remove a package
+dotnet add <project> reference <other project>                   # add a project reference
+dotnet remove <project> reference <other project>                # remove a project reference
+dotnet list <project> package                                    # list the packages
+dotnet list <project> reference                                  # list the project references
+dotnet list package --vulnerable                                 # check for known vulnerabilities
+dotnet sln Wane.slnx list                                        # list the projects in the solution
+dotnet sln Wane.slnx remove <project>                            # remove a project from the solution
+```
+
+Keep the Microsoft packages of a project on the same patch version (for example all `10.0.16`). A mix makes NuGet report a package downgrade (`NU1605`) as an error. Before adding a package, check that the version has no known vulnerability with `dotnet list package --vulnerable`.
 
 ## Configuration
 

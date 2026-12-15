@@ -26,6 +26,7 @@ The rules of the domain entities: what each field must satisfy and what an entit
 
 - **Username:** 3 to 14 characters, only letters (a-z, A-Z) and digits (0-9). Whitespace and any other character are rejected. Unique. The column allows up to 100 characters, so the limit can be raised without a migration.
 - **Password:** stored only as a hash, never as plain text. The entity receives the hash, so it only checks that the value is not blank and has at most 256 characters, the size of the column. A rule about the plain text, such as a minimum length, is checked before hashing, in the request DTO or the service. The password has no character rule, so spaces are allowed in it.
+- **Single login:** an instance has at most one user. Creating a second one is refused with a conflict. See Login, below, for how this is enforced.
 - **Timestamps:** `CreatedAt` is set on creation and stays the same. `UpdatedAt` is empty on a new user and is set on every change, both in UTC.
 - **Deletion:** a user with profiles cannot be deleted.
 
@@ -71,6 +72,10 @@ An instance has one login: a username and password. On the first start, if no lo
 
 The format of the username is a rule of the `User` entity, described in Entity rules, above.
 
+The rule that only one login can exist is enforced twice:
+- **The service.** Creating a user first checks whether any user exists, and throws a conflict if so. This gives a clear message in the normal case.
+- **The database.** The `users` table has a hidden `SingleLogin` column, defined only in the entity configuration and not a property of `User`. The database gives it the same default value in every row, and a unique index on it allows only one row. The service check alone is not enough, because two requests (or two instances) can both see an empty table and both insert. The unit of work turns the unique violation of the second insert into the same conflict, so the client gets a 409 either way.
+
 The password is stored hashed in the database. After the first start the database is the source of truth, the env variables are no longer used, and the password can be changed from the app.
 
 After login, the API issues short-lived tokens validated by the ASP.NET Core JWT bearer middleware. Hashing uses the framework's `PasswordHasher`, with no custom cryptography. The login endpoint has rate limiting or lockout. Wane does not handle HTTPS itself and must run behind a reverse proxy with HTTPS.
@@ -78,6 +83,8 @@ After login, the API issues short-lived tokens validated by the ASP.NET Core JWT
 ### Why
 
 Env variables only would leave a plaintext password in configuration and make it impossible to change from the app. A first-run setup screen would let whoever reaches the server first claim it. Using env variables or a generated password only on the first start avoids both.
+
+The single login is enforced in the database too because a check in the service only looks before it acts, so it cannot stop two simultaneous creates. Only the database sees every write. A hidden column with a unique index keeps the rule in the entity configuration, with no raw SQL and no change to the `User` entity. The alternative, a unique index over a constant expression written by hand in a migration, is shorter but lives only in the migration file, which the model does not know about, and ties the rule to PostgreSQL syntax.
 
 ### To Decide
 

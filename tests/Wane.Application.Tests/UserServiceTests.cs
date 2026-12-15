@@ -90,10 +90,10 @@ public class UserServiceTests
     }
 
     [Fact]
-    public async Task EditUserWithUnknownId()
+    public async Task EditUserWithNoUser()
     {
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.EditUser(Guid.NewGuid(), "maria", "new-password")
+            _service.EditUser("maria", "new-password")
         );
 
         Assert.Equal(0, _unitOfWork.SaveCount);
@@ -104,7 +104,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(user.Id, "maria", null);
+        var response = await _service.EditUser("maria", null);
 
         Assert.Equal("maria", user.Username);
         Assert.Equal("some-hash", user.Password);
@@ -118,7 +118,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(user.Id, null, "new-password");
+        var response = await _service.EditUser(null, "new-password");
 
         Assert.Equal("anna", user.Username);
         Assert.Equal(_hasher.HashPassword("new-password"), user.Password);
@@ -132,7 +132,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        await _service.EditUser(user.Id, "maria", "new-password");
+        await _service.EditUser("maria", "new-password");
 
         Assert.Equal("maria", user.Username);
         Assert.Equal(_hasher.HashPassword("new-password"), user.Password);
@@ -144,7 +144,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(user.Id, null, null);
+        var response = await _service.EditUser(null, null);
 
         Assert.Equal("anna", user.Username);
         Assert.Equal("some-hash", user.Password);
@@ -159,7 +159,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(user.Id, null, password);
+        var response = await _service.EditUser(null, password);
 
         Assert.Equal("some-hash", user.Password);
         Assert.Equal(0, _unitOfWork.SaveCount);
@@ -172,7 +172,7 @@ public class UserServiceTests
         var user = AddUser();
 
         await Assert.ThrowsAnyAsync<ArgumentException>(() =>
-            _service.EditUser(user.Id, "an na", "new-password")
+            _service.EditUser("an na", "new-password")
         );
 
         Assert.Equal("anna", user.Username);
@@ -217,7 +217,7 @@ public class UserServiceTests
         var user = AddUser();
         var password = new string('c', length);
 
-        await _service.EditUser(user.Id, null, password);
+        await _service.EditUser(null, password);
 
         Assert.Equal(_hasher.HashPassword(password), user.Password);
         Assert.Equal(1, _unitOfWork.SaveCount);
@@ -233,7 +233,7 @@ public class UserServiceTests
 
         // The username is valid, but it must not be applied when the password is rejected
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            _service.EditUser(user.Id, "maria", password)
+            _service.EditUser("maria", password)
         );
 
         Assert.Equal("anna", user.Username);

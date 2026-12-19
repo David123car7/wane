@@ -1,6 +1,7 @@
 namespace Wane.Application.Tests;
 
 using Wane.Application.Auth;
+using Wane.Application.Auth.Dtos;
 using Wane.Application.Common;
 using Wane.Application.Tests.Fakes;
 using Wane.Domain.Entities;
@@ -22,6 +23,9 @@ public class AuthServiceTests
         _service = new AuthService(_hasher, _unitOfWork, _tokenService, _tokens, _users);
     }
 
+    private static LoginRequest Request(string username, string password) =>
+        new() { Username = username, Password = password };
+
     // Puts the login in the fake repository, as if it was already created
     private User AddUser()
     {
@@ -35,7 +39,7 @@ public class AuthServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.Login(Username, Password, CancellationToken.None);
+        var response = await _service.Login(Request(Username, Password), CancellationToken.None);
 
         Assert.Equal($"access:{user.Id}:{Username}", response.AccessToken);
         var stored = Assert.Single(_tokens.Tokens);
@@ -52,7 +56,7 @@ public class AuthServiceTests
         AddUser();
 
         var exception = await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            _service.Login("maria", Password, CancellationToken.None)
+            _service.Login(Request("maria", Password), CancellationToken.None)
         );
 
         Assert.Equal(AuthErrors.InvalidLogin, exception.Message);
@@ -66,7 +70,7 @@ public class AuthServiceTests
         AddUser();
 
         var exception = await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            _service.Login(Username, "wrong-password", CancellationToken.None)
+            _service.Login(Request(Username, "wrong-password"), CancellationToken.None)
         );
 
         // The same message as for a wrong username, so the response does not say which one it was
@@ -79,7 +83,7 @@ public class AuthServiceTests
     public async Task RefreshSession()
     {
         var user = AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
 
         var response = await _service.RefreshSession(login.RefreshToken, CancellationToken.None);
 
@@ -136,8 +140,8 @@ public class AuthServiceTests
     {
         AddUser();
         // Two devices are signed in
-        var deviceA = await _service.Login(Username, Password, CancellationToken.None);
-        await _service.Login(Username, Password, CancellationToken.None);
+        var deviceA = await _service.Login(Request(Username, Password), CancellationToken.None);
+        await _service.Login(Request(Username, Password), CancellationToken.None);
         // Device A refreshes, so its first token is revoked
         await _service.RefreshSession(deviceA.RefreshToken, CancellationToken.None);
         var saves = _unitOfWork.SaveCount;
@@ -158,7 +162,7 @@ public class AuthServiceTests
     public async Task RefreshSessionWithConcurrentChange()
     {
         AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
         // Another request rotated the same token first, so this save is refused
         _unitOfWork.ThrowOnSave = new ConcurrencyException("changed");
 
@@ -173,7 +177,7 @@ public class AuthServiceTests
     public async Task RefreshSessionWithRevokedAndExpiredTokenRevokesNothing()
     {
         AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
         var now = DateTime.UtcNow;
         var expired = new RefreshToken(
             _tokenService.HashRefreshToken("expired"),
@@ -222,7 +226,7 @@ public class AuthServiceTests
     public async Task RefreshSessionWithRevokedTokenAndConcurrentChange()
     {
         AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
         await _service.RefreshSession(login.RefreshToken, CancellationToken.None);
         // The revoke-all that follows the reuse loses a race with another request
         _unitOfWork.ThrowOnSave = new ConcurrencyException("changed");
@@ -239,7 +243,7 @@ public class AuthServiceTests
     public async Task Logout()
     {
         AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
 
         await _service.Logout(login.RefreshToken, CancellationToken.None);
 
@@ -252,8 +256,8 @@ public class AuthServiceTests
     public async Task LogoutRevokesOnlyThePresentedToken()
     {
         AddUser();
-        var deviceA = await _service.Login(Username, Password, CancellationToken.None);
-        var deviceB = await _service.Login(Username, Password, CancellationToken.None);
+        var deviceA = await _service.Login(Request(Username, Password), CancellationToken.None);
+        var deviceB = await _service.Login(Request(Username, Password), CancellationToken.None);
 
         await _service.Logout(deviceA.RefreshToken, CancellationToken.None);
 
@@ -284,7 +288,7 @@ public class AuthServiceTests
     public async Task LogoutTwiceKeepsTheFirstRevocation()
     {
         AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
         await _service.Logout(login.RefreshToken, CancellationToken.None);
         var firstRevocation = Assert.Single(_tokens.Tokens).RevokedAt;
 
@@ -298,7 +302,7 @@ public class AuthServiceTests
     public async Task LogoutWithConcurrentChange()
     {
         AddUser();
-        var login = await _service.Login(Username, Password, CancellationToken.None);
+        var login = await _service.Login(Request(Username, Password), CancellationToken.None);
         // Another request changed the token first, for example a refresh, so this save is refused
         _unitOfWork.ThrowOnSave = new ConcurrencyException("changed");
 

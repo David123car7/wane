@@ -43,14 +43,12 @@ public class AuthService
     }
 
     /// <summary>Checks the username and the password and, if they are right, starts a session.</summary>
-    /// <param name="username">The username.</param>
-    /// <param name="password">The plain password.</param>
+    /// <param name="loginRequest">The username and the plain password.</param>
     /// <param name="cancellationToken">Token used to cancel the request.</param>
     /// <returns>An access token and a new refresh token.</returns>
     /// <exception cref="UnauthorizedException">There is no login, or the username or the password is wrong.</exception>
     public async Task<AuthResponse> Login(
-        string username,
-        string password,
+        LoginRequest loginRequest,
         CancellationToken cancellationToken
     )
     {
@@ -60,10 +58,10 @@ public class AuthService
             await _userRepository.GetUser(cancellationToken)
             ?? throw new UnauthorizedException(AuthErrors.InvalidLogin);
 
-        if (username != user.Username)
+        if (loginRequest.Username != user.Username)
             throw new UnauthorizedException(AuthErrors.InvalidLogin);
 
-        if (!_hasher.VerifyHash(user.Password, password))
+        if (!_hasher.VerifyHash(user.Password, loginRequest.Password))
             throw new UnauthorizedException(AuthErrors.InvalidLogin);
 
         return await GenerateAuthTokens(user.Id, user.Username, now, cancellationToken);

@@ -5,6 +5,7 @@ using Wane.Application.Auth.Dtos;
 
 namespace Wane.Api.Controllers;
 
+/// <summary>The routes to log in, refresh a session and log out, plus a health check.</summary>
 [ApiController]
 [Route("auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -12,12 +13,15 @@ public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
 
+    /// <summary>Creates the controller.</summary>
+    /// <param name="authService">The login use cases.</param>
     public AuthController(AuthService authService)
     {
         _authService = authService;
     }
 
-    /// <summary>Tells the caller that the API is running. It needs no login.</summary>
+    /// <summary>Health</summary>
+    /// <remarks>Tells the caller that the API is running. It needs no login.</remarks>
     /// <returns>A 200 response with the status <c>healthy</c>.</returns>
     [AllowAnonymous]
     [HttpGet("health")]
@@ -26,7 +30,8 @@ public class AuthController : ControllerBase
         return Ok(new { status = "healthy" });
     }
 
-    /// <summary>Checks the credentials and starts a session.</summary>
+    /// <summary>Login</summary>
+    /// <remarks>Checks the credentials and starts a session.</remarks>
     /// <param name="loginRequest">The username and the password.</param>
     /// <param name="cancellationToken">Token used to cancel the request.</param>
     /// <returns>An access token and a refresh token.</returns>
@@ -41,7 +46,8 @@ public class AuthController : ControllerBase
         return Ok(response);
     }
 
-    /// <summary>Ends the session of a device by revoking its refresh token.</summary>
+    /// <summary>Logout</summary>
+    /// <remarks>Ends the session of a device by revoking its refresh token.</remarks>
     /// <param name="refreshTokenRequest">The refresh token to revoke.</param>
     /// <param name="cancellationToken">Token used to cancel the request.</param>
     /// <returns>An empty 200 response. Logging out twice is not an error.</returns>
@@ -56,10 +62,11 @@ public class AuthController : ControllerBase
         return Ok();
     }
 
-    /// <summary>
+    /// <summary>Refresh</summary>
+    /// <remarks>
     /// Exchanges a refresh token for a new access token and a new refresh token. The presented
     /// refresh token stops working.
-    /// </summary>
+    /// </remarks>
     /// <param name="refreshTokenRequest">The refresh token the client holds.</param>
     /// <param name="cancellationToken">Token used to cancel the request.</param>
     /// <returns>A new access token and a new refresh token.</returns>

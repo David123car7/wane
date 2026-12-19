@@ -98,6 +98,11 @@ Nothing is written by hand: the document comes from the code. Descriptions come 
 
 The OpenAPI and Scalar setup is registered by `Wane.Host`, the composition root (see `architecture.md`). The controllers in `Wane.Api` stay free of documentation tooling.
 
+- **Exposure:** the OpenAPI document and the Scalar page are served only in the Development environment. In any other environment the routes do not exist.
+- **Routes:** the defaults, `/openapi/v1.json` for the document and `/scalar/v1` for the page.
+- **Authentication:** the document declares an HTTP bearer (JWT) security scheme and requires it on the whole document, so the page has an authorize button where the access token from `POST /auth/login` is pasted, and "Try it" then sends it. Public endpoints ignore the header. The two documentation routes are `[AllowAnonymous]`, because the fallback policy (see `authentication.md`) would otherwise ask for a token before the page can load.
+- **XML comments:** `GenerateDocumentationFile` is on for `Wane.Host`, `Wane.Api`, `Wane.Application` and `Wane.Domain`, so the descriptions on the controllers and DTOs reach the document, and a public member without a comment gives a build warning.
+
 ### Why
 
 Scalar is a modern interface for the OpenAPI document, actively maintained, and easy to wire into ASP.NET Core. The built-in OpenAPI generation means no extra generator package, and the spec cannot drift from the code, because it is produced from it. A frontend or any other client gets a contract to work from, which is what `proposal.md` asks for.
@@ -112,7 +117,4 @@ Because the document is generated separately from the interface, switching later
 
 ### To Decide
 
-- Whether the documentation page is exposed only in Development or also in deployment.
-- The route where the page and the OpenAPI document are served.
-- How authenticated endpoints are shown and tried, once login is built (see `authentication.md`).
 - API versioning and how it affects the generated documents (see Controllers and routes, above).

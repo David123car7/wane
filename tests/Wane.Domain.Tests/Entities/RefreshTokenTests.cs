@@ -6,32 +6,30 @@ public class RefreshTokenTests
 {
     private static readonly string ValidHash = new('a', RefreshToken.HashLength);
 
-    private static DateTime InThirtyDays() => DateTime.UtcNow.AddDays(30);
+    /// <summary>A fixed current time, so no test depends on the clock.</summary>
+    private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>Creates a token that is already expired, by letting a very short expiry pass.</summary>
-    private static async Task<RefreshToken> CreateExpiredToken()
-    {
-        var token = new RefreshToken(ValidHash, DateTime.UtcNow.AddMilliseconds(50));
-        await Task.Delay(200);
-        return token;
-    }
+    private static DateTime InThirtyDays() => Now.AddDays(30);
+
+    /// <summary>Creates a token that was made 31 days ago and expired 1 day ago, as seen from <see cref="Now"/>.</summary>
+    private static RefreshToken CreateExpiredToken() =>
+        new(ValidHash, Now.AddDays(-31), Now.AddDays(-1));
 
     [Fact]
     public void CreateValidRefreshToken()
     {
-        var before = DateTime.UtcNow;
         var expiresAt = InThirtyDays();
 
-        var token = new RefreshToken(ValidHash, expiresAt);
+        var token = new RefreshToken(ValidHash, Now, expiresAt);
 
         Assert.Equal(ValidHash, token.TokenHash);
         Assert.NotEqual(Guid.Empty, token.Id);
-        Assert.InRange(token.CreatedAt, before, DateTime.UtcNow);
+        Assert.Equal(Now, token.CreatedAt);
         Assert.Equal(expiresAt, token.ExpiresAt);
         Assert.Null(token.RevokedAt);
         Assert.False(token.IsRevoked());
-        Assert.False(token.IsExpired());
-        Assert.True(token.IsActive());
+        Assert.False(token.IsExpired(Now));
+        Assert.True(token.IsActive(Now));
     }
 
     [Fact]
@@ -39,7 +37,7 @@ public class RefreshTokenTests
     {
         var utc = InThirtyDays();
 
-        var token = new RefreshToken(ValidHash, utc.ToLocalTime());
+        var token = new RefreshToken(ValidHash, Now, utc.ToLocalTime());
 
         Assert.Equal(DateTimeKind.Utc, token.ExpiresAt.Kind);
         Assert.Equal(utc, token.ExpiresAt);
@@ -50,7 +48,7 @@ public class RefreshTokenTests
     [InlineData(" ")]
     public void CreateRefreshTokenWithBlankHash(string hash)
     {
-        Assert.Throws<ArgumentException>(() => new RefreshToken(hash, InThirtyDays()));
+        Assert.Throws<ArgumentException>(() => new RefreshToken(hash, Now, InThirtyDays()));
     }
 
     [Theory]
@@ -61,14 +59,16 @@ public class RefreshTokenTests
     {
         var hash = new string('a', length);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RefreshToken(hash, InThirtyDays()));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new RefreshToken(hash, Now, InThirtyDays())
+        );
     }
 
     [Fact]
     public void CreateRefreshTokenWithExpiryInThePast()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RefreshToken(ValidHash, DateTime.UtcNow.AddMinutes(-1))
+            new RefreshToken(ValidHash, Now, Now.AddMinutes(-1))
         );
     }
 
@@ -76,55 +76,63 @@ public class RefreshTokenTests
     public void CreateRefreshTokenWithDefaultExpiry()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RefreshToken(ValidHash, default)
+            new RefreshToken(ValidHash, Now, default)
         );
     }
 
     [Fact]
-    public void RevokeTokenMarksItAsRevoked()
+    public void SetRevokedAtMarksItAsRevoked()
     {
-        var token = new RefreshToken(ValidHash, InThirtyDays());
+        var token = new RefreshToken(ValidHash, Now, InThirtyDays());
 
-        token.RevokeToken();
+        token.SetRevokedAt(Now);
 
-        Assert.NotNull(token.RevokedAt);
+        Assert.Equal(Now, token.RevokedAt);
         Assert.True(token.IsRevoked());
-        Assert.False(token.IsExpired());
-        Assert.False(token.IsActive());
+        Assert.False(token.IsExpired(Now));
+        Assert.False(token.IsActive(Now));
     }
 
     [Fact]
-    public async Task RevokeTokenTwiceKeepsTheFirstTime()
+    public void SetRevokedAtTwiceKeepsTheFirstTime()
     {
-        var token = new RefreshToken(ValidHash, InThirtyDays());
-        token.RevokeToken();
-        var firstRevocation = token.RevokedAt;
+        var token = new RefreshToken(ValidHash, Now, InThirtyDays());
+        token.SetRevokedAt(Now);
 
-        await Task.Delay(50);
-        token.RevokeToken();
+        token.SetRevokedAt(Now.AddMinutes(1));
 
-        Assert.Equal(firstRevocation, token.RevokedAt);
+        Assert.Equal(Now, token.RevokedAt);
     }
 
     [Fact]
-    public async Task ExpiredTokenIsNotActive()
+    public void ExpiredTokenIsNotActive()
     {
-        var token = await CreateExpiredToken();
+        var token = CreateExpiredToken();
 
-        Assert.True(token.IsExpired());
+        Assert.True(token.IsExpired(Now));
         Assert.False(token.IsRevoked());
-        Assert.False(token.IsActive());
+        Assert.False(token.IsActive(Now));
     }
 
     [Fact]
-    public async Task RevokedAndExpiredTokenIsNotActive()
+    public void RevokedAndExpiredTokenIsNotActive()
     {
-        var token = await CreateExpiredToken();
+        var token = CreateExpiredToken();
 
-        token.RevokeToken();
+        token.SetRevokedAt(Now);
 
-        Assert.True(token.IsExpired());
+        Assert.True(token.IsExpired(Now));
         Assert.True(token.IsRevoked());
-        Assert.False(token.IsActive());
+        Assert.False(token.IsActive(Now));
+    }
+
+    [Fact]
+    public void TokenIsExpiredOnlyAfterTheExpiryTime()
+    {
+        var expiresAt = InThirtyDays();
+        var token = new RefreshToken(ValidHash, Now, expiresAt);
+
+        Assert.False(token.IsExpired(expiresAt));
+        Assert.True(token.IsExpired(expiresAt.AddTicks(1)));
     }
 }

@@ -47,7 +47,18 @@ A login gives two tokens, both returned in the JSON body of the response, so any
 - **Access token:** a JWT, valid for 15 minutes, validated by the ASP.NET Core JWT bearer middleware. The client sends it on every request.
 - **Refresh token:** valid for 30 days, used to get a new pair of tokens when the access token expires.
 
-There are three routes: login (username and password), refresh (a refresh token) and logout (revokes a refresh token). A failed login gives the same 401 message whether the username or the password is wrong, so the response does not say which one it was.
+There are three routes, all `POST`, and each one takes its input as JSON in the request body, never in the URL:
+- `POST /auth/login`: a username and a password. It returns the two tokens.
+- `POST /auth/refresh`: a refresh token. It returns a new pair of tokens.
+- `POST /auth/logout`: a refresh token, which it revokes.
+
+All three are anonymous (`[AllowAnonymous]`). Login has no token yet. Refresh is called when the access token has already expired. Logout is anonymous too, because the refresh token it carries is the proof of ownership, and an expired access token must not stop a device from signing out. The health route is anonymous as well.
+
+Every other endpoint needs a valid access token. This is set once, as the fallback authorization policy in the Host: it requires an authenticated user, and it applies to every endpoint that has no authorization attribute of its own. A route is open only if it is marked `[AllowAnonymous]`. A new endpoint without any attribute is protected.
+
+The responses of these routes carry tokens, so they are never cached: `AuthController` has `[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]`, which makes every action in it send `Cache-Control: no-store`. A new action added to this controller gets the header without extra work.
+
+A failed login gives the same 401 message whether the username or the password is wrong, so the response does not say which one it was.
 
 The refresh token has these rules:
 - It is an opaque random value of 32 bytes from the cryptographic generator, not a JWT.
@@ -62,6 +73,8 @@ A refresh token is used once. Every refresh issues a new refresh token and inval
 - **Rotation.** A refresh request with a valid token revokes that token, and returns a new access token and a new refresh token. The new token gets a new 30 day expiry.
 - **Reuse detection.** If a token that is already revoked is presented again, someone has probably copied it: the owner and the thief now hold the same token, and only one of them can have used it first. Wane revokes all the refresh tokens, which includes the newest one that is still valid, and answers 401. Everyone, the owner on every device and the thief, must log in again.
 - **Expired token.** A token past its expiry is refused with a 401 and does not count as reuse, since it is what normally happens when a device is not used for a long time.
+- **Simultaneous requests.** Two refresh requests with the same token can both read it as active before either one saves, and both would then rotate it, which leaves one device with two valid tokens. The `RefreshToken` table has a concurrency token (on PostgreSQL, the `xmin` system column, mapped as a row version). EF Core includes its old value in the `WHERE` clause of the update, so only the first save changes the row. The second save changes no row, EF Core throws a `DbUpdateConcurrencyException`, and the whole save is rolled back, including the new token it was about to insert. The service catches that exception and answers 401 with the same message as for an invalid refresh token.
+- **Reuse racing with a refresh (a known limit).** The revoke-all that follows a reuse can conflict with a refresh that rotates one of the same tokens at the same moment. The conflict is caught like the one above and the answer is still 401, but the revoke-all is rolled back as a whole. The token issued by the other refresh was created after the list of active tokens was read, so it stays valid. Wane accepts this limit.
 - **Logout** revokes the refresh token that is presented, which ends the session of that device.
 
 For example: the owner logs in and gets token A. Later A is refreshed and the owner gets token B, so A is revoked. If a thief who copied A now presents it, A is already revoked, so every refresh token is revoked, B included, and both the thief and the owner are logged out. If instead the thief used the copy of A before the owner, the thief gets B, and when the owner presents A afterwards, the same happens. The theft is detected whichever of them comes first.
@@ -74,7 +87,19 @@ The refresh token is a random value and only its hash is stored, so a copy of th
 
 Reuse revokes all the tokens, with no user id and no token family, because the instance has a single login and a personal instance has few devices. The table stays small and the rule is one query. The cost is that a theft on one device also signs out the others, which is an acceptable price here. A password change revokes all the tokens for the same reason: the credentials themselves are in doubt.
 
+The simultaneous refresh race is closed in the database with a concurrency token, and not in the service, because a check in the service only looks before it acts and cannot stop two requests that overlap. This is optimistic concurrency: it takes no lock, and the conflict is found at save time. It fits here because two requests with the same refresh token are rare, and refusing the second one is the correct result, since only one of them may succeed. A row lock (`SELECT ... FOR UPDATE`) or a conditional `UPDATE ... WHERE RevokedAt IS NULL` would also work, but the first holds a lock for the whole request and needs raw SQL, and the second bypasses the unit of work, which is the only place that saves.
+
+The race between a reuse and a refresh is accepted, not closed. For the revoke-all to miss a token, the reuse request and a refresh with a still-active token must overlap within a few milliseconds, which needs the owner and a thief to act at the same moment. A retry is not simple: after a failed save the context still tracks the stale rows, so a clean retry needs a new context. The single `UPDATE ... WHERE RevokedAt IS NULL` would close it, but it bypasses the unit of work, for the reason given above. The cost of the limit is that the token that escaped stays valid and can keep rotating until a later reuse or a password change revokes all the tokens. If this becomes a concern, those two are the options: the single `UPDATE`, or a retry in a new scope.
+
 The tokens are in the response body because there is no web client yet. A cookie only helps browsers.
+
+The routes are `POST` and the secrets are in the body because a URL is written to server logs, proxy logs and browser history, and is sent in the `Referer` header. A body is not. A `GET` is also expected to be safe and cacheable, and a login creates a refresh token, so it has a side effect.
+
+The no-store header is on the controller and not global because the responses with tokens must never be kept by a browser or a proxy, while the audio streaming that comes later needs caching, range requests and ETags. A global no-store would work against it. It is on the whole controller and not on login and refresh alone, so a new action that returns tokens cannot forget it. Health and logout get the header too, which costs nothing.
+
+The fallback policy makes protection the default, so a forgotten attribute leaves an endpoint closed and not open. The alternative, `[Authorize]` on each controller, fails the other way: a new controller that forgets it is public. With a single login and full access there are no roles, so one rule for the whole API is enough.
+
+Logout is anonymous because the access token lives only 15 minutes. If logout needed it, a client with an expired access token would have to refresh first, which creates a new refresh token just to revoke it. The refresh token is a secret that only the owner holds, so presenting it is enough. The price is that anyone who has the refresh token can end that session, but they could also use it to refresh, so nothing more is exposed.
 
 ### Possible change: refresh token in a cookie
 
@@ -89,7 +114,7 @@ If signing out every device on reuse becomes a problem, each login can start a f
 ### To Decide
 
 - How streaming players that cannot send an `Authorization` header authenticate.
-- Whether a token that was just rotated gets a short grace period (a few seconds), in which presenting it again is not treated as theft. Without it, a client that repeats a refresh request because the response was lost, or two requests that refresh at the same time, look like reuse and log the user out.
+- Whether a token that was just rotated gets a short grace period (a few seconds), in which presenting it again is not treated as theft. Without it, a client that repeats a refresh request because the response was lost looks like reuse and logs the user out. Two requests that refresh at the same time are handled by the concurrency token, which refuses the second one with a 401, so a grace period would also decide whether that second request is refused or answered.
 
 ## Signing key and rate limiting
 

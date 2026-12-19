@@ -1,5 +1,6 @@
 using Wane.Application.Common;
-using Wane.Application.User;
+using Wane.Application.Users;
+using Wane.Application.Users.Abstractions;
 
 namespace Wane.Host.Seeding;
 

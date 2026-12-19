@@ -27,10 +27,10 @@ public class User
     public Guid Id { get; private set; } = Guid.CreateVersion7();
 
     /// <summary>Name used to log in. Required, unique, 3 to 14 characters, letters and digits only.</summary>
-    public string? Username { get; private set; }
+    public string Username { get; private set; }
 
     /// <summary>Hashed password of the user. Required, up to 256 characters. Never the plain text.</summary>
-    public string? Password { get; private set; }
+    public string Password { get; private set; }
 
     /// <summary>Moment the user was created, in UTC.</summary>
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;

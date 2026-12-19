@@ -2,19 +2,33 @@ namespace Wane.Application.Tests;
 
 using Wane.Application.Common;
 using Wane.Application.Tests.Fakes;
-using Wane.Application.User;
+using Wane.Application.Users;
 using Wane.Domain.Entities;
 
 public class UserServiceTests
 {
     private readonly FakeUserRepository _repository = new();
+    private readonly FakeRefreshTokenRepository _tokens = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeHasher _hasher = new();
     private readonly UserService _service;
 
     public UserServiceTests()
     {
-        _service = new UserService(_repository, _unitOfWork, _hasher);
+        _service = new UserService(_repository, _unitOfWork, _tokens, _hasher);
+    }
+
+    // Puts a refresh token that can still be used in the fake repository, as if a device was signed in
+    private RefreshToken AddActiveToken(char hashCharacter)
+    {
+        var now = DateTime.UtcNow;
+        var token = new RefreshToken(
+            new string(hashCharacter, RefreshToken.HashLength),
+            now,
+            now.AddDays(30)
+        );
+        _tokens.CreateToken(token);
+        return token;
     }
 
     // Puts a user in the fake repository, as if it was already stored
@@ -41,7 +55,7 @@ public class UserServiceTests
 
     [Theory]
     [InlineData("anna", "password")]
-    public async Task CreateUserWithUserAllreadyCreated(string username, string password)
+    public async Task CreateUserWithUserAlreadyCreated(string username, string password)
     {
         await _service.CreateUser(username, password);
 
@@ -128,6 +142,63 @@ public class UserServiceTests
     }
 
     [Fact]
+    public async Task EditUserWithNewPasswordRevokesTheActiveTokens()
+    {
+        AddUser();
+        var deviceA = AddActiveToken('a');
+        var deviceB = AddActiveToken('b');
+        // A token revoked earlier is not touched, so its first revocation time is kept
+        var earlier = DateTime.UtcNow.AddDays(-1);
+        var alreadyRevoked = AddActiveToken('c');
+        alreadyRevoked.SetRevokedAt(earlier);
+
+        await _service.EditUser(null, "new-password");
+
+        Assert.True(deviceA.IsRevoked());
+        Assert.True(deviceB.IsRevoked());
+        Assert.Equal(earlier, alreadyRevoked.RevokedAt);
+        // The password and the revocations are saved together
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task EditUserWithNewUsernameKeepsTheTokens()
+    {
+        AddUser();
+        var token = AddActiveToken('a');
+
+        await _service.EditUser("maria", null);
+
+        Assert.False(token.IsRevoked());
+    }
+
+    [Fact]
+    public async Task EditUserWithInvalidPasswordKeepsTheTokens()
+    {
+        AddUser();
+        var token = AddActiveToken('a');
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(null, " "));
+
+        Assert.False(token.IsRevoked());
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task EditUserWithNewPasswordAndConcurrentChange()
+    {
+        AddUser();
+        AddActiveToken('a');
+        // A refresh changed a token while the password was being changed, so the save is refused
+        _unitOfWork.ThrowOnSave = new ConcurrencyException("changed");
+
+        // The caller learns that nothing was saved, so it can try again
+        await Assert.ThrowsAsync<ConcurrencyException>(() =>
+            _service.EditUser(null, "new-password")
+        );
+    }
+
+    [Fact]
     public async Task EditUserWithNewUsernameAndPasswordSavesOnce()
     {
         var user = AddUser();
@@ -155,15 +226,29 @@ public class UserServiceTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    public async Task EditUserWithBlankPasswordChangesNothing(string password)
+    public async Task EditUserWithBlankPasswordThrowsAndChangesNothing(string password)
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(null, password);
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(null, password));
 
+        Assert.Equal("anna", user.Username);
         Assert.Equal("some-hash", user.Password);
         Assert.Equal(0, _unitOfWork.SaveCount);
-        Assert.Null(response.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task EditUserWithBlankUsernameThrowsAndChangesNothing(string username)
+    {
+        var user = AddUser();
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(username, null));
+
+        Assert.Equal("anna", user.Username);
+        Assert.Equal("some-hash", user.Password);
+        Assert.Equal(0, _unitOfWork.SaveCount);
     }
 
     [Fact]

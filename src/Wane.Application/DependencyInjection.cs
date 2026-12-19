@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using Wane.Application.User;
+using Wane.Application.Auth;
+using Wane.Application.Users;
 
 namespace Wane.Application;
 
@@ -17,6 +18,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<UserService>();
+        services.AddScoped<AuthService>();
 
         return services;
     }

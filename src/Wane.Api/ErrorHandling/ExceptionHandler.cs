@@ -8,7 +8,7 @@ namespace Wane.Api.ErrorHandling;
 
 /// <summary>
 /// The single place that turns exceptions into HTTP responses. The Application exceptions become
-/// their status code (not found 404, conflict 409, unauthorized 401) and anything else becomes a 500,
+/// their status code (not found 404, conflict 409, concurrency 409, unauthorized 401) and anything else becomes a 500,
 /// always as a <see cref="ProblemDetails"/> body.
 /// </summary>
 public sealed class ExceptionHandler(
@@ -40,6 +40,7 @@ public sealed class ExceptionHandler(
         {
             NotFoundException => (StatusCodes.Status404NotFound, "Not Found", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
+            ConcurrencyException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
             UnauthorizedException => (
                 StatusCodes.Status401Unauthorized,
                 "Unauthorized",

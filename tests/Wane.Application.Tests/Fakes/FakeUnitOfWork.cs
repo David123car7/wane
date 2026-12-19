@@ -10,8 +10,14 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int SaveCount { get; private set; }
 
+    /// <summary>When set, the next saves throw it, as the real unit of work does for a conflict.</summary>
+    public Exception? ThrowOnSave { get; set; }
+
     public Task SaveChanges(CancellationToken cancellationToken = default)
     {
+        if (ThrowOnSave != null)
+            throw ThrowOnSave;
+
         SaveCount++;
         return Task.CompletedTask;
     }

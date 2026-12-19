@@ -19,6 +19,7 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
     {
         builder.ToTable("refresh_tokens");
         builder.HasKey(p => p.Id);
+        builder.Property(p => p.Version).IsRowVersion();
         builder.HasIndex(p => p.TokenHash).IsUnique();
         builder.Property(p => p.TokenHash).IsRequired().HasMaxLength(RefreshToken.HashLength);
         builder.Property(p => p.CreatedAt).IsRequired();

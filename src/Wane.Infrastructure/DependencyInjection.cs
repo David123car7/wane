@@ -4,8 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Wane.Application.Auth;
+using Wane.Application.Auth.Abstractions;
 using Wane.Application.Common.Abstractions;
-using Wane.Application.User;
+using Wane.Application.Users;
+using Wane.Application.Users.Abstractions;
 using Wane.Infrastructure.Persistence;
 using Wane.Infrastructure.Persistence.Repositories;
 using Wane.Infrastructure.Security;
@@ -46,7 +48,9 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IHasher, Hasher>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddSingleton<IHasher, Hasher>();
+        services.AddSingleton<ITokenService, TokenService>();
 
         return services;
     }

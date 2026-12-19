@@ -11,7 +11,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     /// <summary>
     /// Sets the table, the key, a unique index on the username and the column rules
-    /// (required username of up to 100 characters, required password hash of up to 256).
+    /// (required username of up to 14, required password hash of up to 256).
     /// It also adds a hidden <c>SingleLogin</c> column with a unique index, so the table can hold only one user.
     /// </summary>
     /// <param name="builder">The builder of the entity.</param>

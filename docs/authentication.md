@@ -47,7 +47,18 @@ A login gives two tokens, both returned in the JSON body of the response, so any
 - **Access token:** a JWT, valid for 15 minutes, validated by the ASP.NET Core JWT bearer middleware. The client sends it on every request.
 - **Refresh token:** valid for 30 days, used to get a new pair of tokens when the access token expires.
 
-There are three routes: login (username and password), refresh (a refresh token) and logout (revokes a refresh token). A failed login gives the same 401 message whether the username or the password is wrong, so the response does not say which one it was.
+There are three routes, all `POST`, and each one takes its input as JSON in the request body, never in the URL:
+- `POST /auth/login`: a username and a password. It returns the two tokens.
+- `POST /auth/refresh`: a refresh token. It returns a new pair of tokens.
+- `POST /auth/logout`: a refresh token, which it revokes.
+
+All three are anonymous (`[AllowAnonymous]`). Login has no token yet. Refresh is called when the access token has already expired. Logout is anonymous too, because the refresh token it carries is the proof of ownership, and an expired access token must not stop a device from signing out. The health route is anonymous as well.
+
+Every other endpoint needs a valid access token. This is set once, as the fallback authorization policy in the Host: it requires an authenticated user, and it applies to every endpoint that has no authorization attribute of its own. A route is open only if it is marked `[AllowAnonymous]`. A new endpoint without any attribute is protected.
+
+The responses of these routes carry tokens, so they are never cached: `AuthController` has `[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]`, which makes every action in it send `Cache-Control: no-store`. A new action added to this controller gets the header without extra work.
+
+A failed login gives the same 401 message whether the username or the password is wrong, so the response does not say which one it was.
 
 The refresh token has these rules:
 - It is an opaque random value of 32 bytes from the cryptographic generator, not a JWT.
@@ -81,6 +92,14 @@ The simultaneous refresh race is closed in the database with a concurrency token
 The race between a reuse and a refresh is accepted, not closed. For the revoke-all to miss a token, the reuse request and a refresh with a still-active token must overlap within a few milliseconds, which needs the owner and a thief to act at the same moment. A retry is not simple: after a failed save the context still tracks the stale rows, so a clean retry needs a new context. The single `UPDATE ... WHERE RevokedAt IS NULL` would close it, but it bypasses the unit of work, for the reason given above. The cost of the limit is that the token that escaped stays valid and can keep rotating until a later reuse or a password change revokes all the tokens. If this becomes a concern, those two are the options: the single `UPDATE`, or a retry in a new scope.
 
 The tokens are in the response body because there is no web client yet. A cookie only helps browsers.
+
+The routes are `POST` and the secrets are in the body because a URL is written to server logs, proxy logs and browser history, and is sent in the `Referer` header. A body is not. A `GET` is also expected to be safe and cacheable, and a login creates a refresh token, so it has a side effect.
+
+The no-store header is on the controller and not global because the responses with tokens must never be kept by a browser or a proxy, while the audio streaming that comes later needs caching, range requests and ETags. A global no-store would work against it. It is on the whole controller and not on login and refresh alone, so a new action that returns tokens cannot forget it. Health and logout get the header too, which costs nothing.
+
+The fallback policy makes protection the default, so a forgotten attribute leaves an endpoint closed and not open. The alternative, `[Authorize]` on each controller, fails the other way: a new controller that forgets it is public. With a single login and full access there are no roles, so one rule for the whole API is enough.
+
+Logout is anonymous because the access token lives only 15 minutes. If logout needed it, a client with an expired access token would have to refresh first, which creates a new refresh token just to revoke it. The refresh token is a secret that only the owner holds, so presenting it is enough. The price is that anyone who has the refresh token can end that session, but they could also use it to refresh, so nothing more is exposed.
 
 ### Possible change: refresh token in a cookie
 

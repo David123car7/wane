@@ -68,7 +68,7 @@ If hand-written mapping becomes too repetitive, a library could be used.
 
 ### Decision
 
-The Application layer reports failures by throwing specific exceptions (not found, conflict and unauthorized, mapped to 404, 409 and 401). One global exception handler in `Wane.Api` catches them and converts each to the right HTTP status code with a `ProblemDetails` response. Unexpected exceptions become a 500 `ProblemDetails`. Controllers stay thin and do not catch exceptions.
+The Application layer reports failures by throwing specific exceptions (not found, conflict, concurrency and unauthorized, mapped to 404, 409, 409 and 401). The concurrency exception is thrown by the unit of work when another request changed a row after it was read. A service can catch it and answer differently, as the refresh does with a 401, and when it is not caught it is a 409. One global exception handler in `Wane.Api` catches them and converts each to the right HTTP status code with a `ProblemDetails` response. Unexpected exceptions become a 500 `ProblemDetails`. Controllers stay thin and do not catch exceptions.
 
 Validation errors are not exceptions from the services: invalid input is rejected with a 400 and field errors by data annotations and `[ApiController]` before the service runs (see Validation and mapping, above). Rules that depend on stored data, such as a duplicate profile name, are conflicts. A forbidden exception (403) and a validation exception are not defined, because with a single login with full access there is nothing to forbid, and nothing needs field errors from inside a service.
 

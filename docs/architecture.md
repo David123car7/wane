@@ -7,6 +7,7 @@ Decisions in this file:
 - Application layer
 - Repositories and the unit of work
 - Ids
+- Time
 
 Each decision has a Decision, a Why and a To Decide section. Edit it in place when it changes.
 
@@ -107,15 +108,15 @@ Wane.Application/
 │   ├── Abstractions/    IUnitOfWork
 │   └── Exceptions/      NotFound, Conflict, Unauthorized
 ├── Profiles/
+│   ├── Abstractions/    IProfileRepository, and the other interfaces the feature needs from outside
 │   ├── Dtos/            request and response DTOs, and their mapping extension methods
-│   ├── IProfileRepository
 │   └── ProfileService
 ├── Playlists/           same shape
 ├── Tracks/              same shape
 └── DependencyInjection  AddApplication, called by Wane.Host
 ```
 
-- Each feature holds its own DTOs, its repository interface and its service. Repository interfaces are per aggregate (see Repositories and the unit of work, below): Profile, Track and Playlist. `PlaylistTrack` and `TrackFile` are reached through their parents and have no repository of their own.
+- Each feature holds its own DTOs, the interfaces it needs from outside (in `Abstractions/`) and its service. Repository interfaces are per aggregate (see Repositories and the unit of work, below): Profile, Track and Playlist. `PlaylistTrack` and `TrackFile` are reached through their parents and have no repository of their own.
 - Services are concrete classes, with no interface. A service gets an interface only when something needs one.
 - `Common` holds the unit of work (see below) and the exceptions that the global handler in `Wane.Api` maps to HTTP (see Error handling in `api.md`).
 - `AddApplication` registers the services and is called by `Wane.Host`, the same way as `AddInfrastructure`.
@@ -168,3 +169,23 @@ Entities use time-ordered GUIDs (version 7) as primary keys. They are generated 
 The Domain layer does not depend on the database, so an entity gets its identity when it is created, with no database round trip. The id is also known before the row is saved, which helps the upload flow (storing the audio file under the track id first). Compared with random GUIDs, version 7 values increase over time, so PostgreSQL indexes behave almost like integer keys, with few page splits. Ids in URLs are not guessable.
 
 Generating the id in the constructor means an entity never exists with an empty id, which fits the rule that entities refuse invalid state themselves (see Validation and mapping in `api.md`).
+
+## Time
+
+### Decision
+
+The current time always comes from the server, never from the request. Application services get it from the built-in `TimeProvider`, registered in dependency injection as `TimeProvider.System` and injected where needed. Services never call `DateTime.UtcNow` directly. All times are UTC.
+
+A service reads the time once, at the start of the use case, and uses that single value for every check and every change in it. When an entity needs the time (to create itself, to check expiry, to revoke), the service passes it in as a parameter. The Domain layer does not read the clock.
+
+In tests, `FakeTimeProvider` (package `Microsoft.Extensions.Time.Testing`) replaces the system one, so a test sets the time and moves it forward.
+
+### Why
+
+A client controls what it sends and can have a wrong clock, so a time from the request cannot be trusted for decisions such as token expiry. The server clock is the only trusted one.
+
+A direct call to `DateTime.UtcNow` makes time rules impossible to test without waiting, for example that a refresh token is valid for 30 days or that an access token expires after 15 minutes. `TimeProvider` is part of .NET, so it needs no custom abstraction. Reading the time once per use case avoids two checks in the same request seeing different times. Passing the time into entities keeps Domain free of the clock and its methods deterministic.
+
+### To Decide
+
+- Whether the default values on entities (`CreatedAt` and `UpdatedAt`) move to constructor parameters, so no entity reads the clock itself. Today several entities in `Wane.Domain` call `DateTime.UtcNow` directly.

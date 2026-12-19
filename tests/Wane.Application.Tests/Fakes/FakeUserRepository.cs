@@ -1,6 +1,7 @@
 namespace Wane.Application.Tests.Fakes;
 
-using Wane.Application.User;
+using Wane.Application.Users;
+using Wane.Application.Users.Abstractions;
 using Wane.Domain.Entities;
 
 /// <summary>
@@ -14,10 +15,10 @@ internal sealed class FakeUserRepository : IUserRepository
     public Task<User?> GetUser(CancellationToken cancellationToken = default) =>
         Task.FromResult(Users.FirstOrDefault());
 
-    public Task<User?> GetUserByName(
+    public Task<bool> UsernameExists(
         string username,
         CancellationToken cancellationToken = default
-    ) => Task.FromResult(Users.FirstOrDefault(u => u.Username == username));
+    ) => Task.FromResult(Users.Any(u => u.Username == username));
 
     public void CreateUser(User user) => Users.Add(user);
 

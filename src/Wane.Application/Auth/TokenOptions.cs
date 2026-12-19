@@ -8,6 +8,16 @@ namespace Wane.Application.Auth;
 /// </summary>
 public class TokenOptions
 {
+    /// <summary>
+    /// The issuer (<c>iss</c>) written in every access token. The host accepts only tokens with this issuer.
+    /// </summary>
+    public const string Issuer = "wane";
+
+    /// <summary>
+    /// The audience (<c>aud</c>) written in every access token. The host accepts only tokens with this audience.
+    /// </summary>
+    public const string Audience = "wane";
+
     /// <summary>How long an access token is valid, in minutes, from 1 to 1440 (one day).</summary>
     [Range(1, 1440)]
     public int AccessTokenMinutes { get; set; }

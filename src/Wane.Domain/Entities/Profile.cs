@@ -18,8 +18,8 @@ public class Profile
     /// <summary>Optional security code of the profile, up to 4 characters.</summary>
     public string? Code { get; set; }
 
-    /// <summary>Moment the profile was created, in UTC.</summary>
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Moment the profile was created, in UTC. Set by the caller from the current time.</summary>
+    public required DateTime CreatedAt { get; set; }
 
     /// <summary>Moment the profile was last changed, in UTC. <c>null</c> if it was never changed.</summary>
     public DateTime? UpdatedAt { get; set; }

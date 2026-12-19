@@ -17,8 +17,8 @@ public class TrackFile
     /// <summary>Audio format of the file. Required, up to 5 characters.</summary>
     public string? Format { get; set; }
 
-    /// <summary>Moment the file was registered, in UTC.</summary>
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Moment the file was registered, in UTC. Set by the caller from the current time.</summary>
+    public required DateTime CreatedAt { get; set; }
 
     /// <summary>Moment the file was last changed, in UTC. <c>null</c> if it was never changed.</summary>
     public DateTime? UpdatedAt { get; set; }

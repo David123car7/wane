@@ -16,23 +16,27 @@ public class UserService
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IHasher _hasher;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>Creates the service. The repositories and the unit of work share the context of the current request.</summary>
     /// <param name="userRepository">Reads and records the login.</param>
     /// <param name="unitOfWork">Saves the changes of a use case.</param>
     /// <param name="refreshTokenRepository">Reads the refresh tokens, to revoke them when the password changes.</param>
     /// <param name="hasher">Hashes the password.</param>
+    /// <param name="timeProvider">The clock of the server, the only source of the current time.</param>
     public UserService(
         IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         IRefreshTokenRepository refreshTokenRepository,
-        IHasher hasher
+        IHasher hasher,
+        TimeProvider timeProvider
     )
     {
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _unitOfWork = unitOfWork;
         _hasher = hasher;
+        _timeProvider = timeProvider;
     }
 
     /// <summary>Creates the login, with the password stored as a hash. An instance has only one.</summary>
@@ -54,7 +58,7 @@ public class UserService
             throw new ConflictException(UserErrors.UserAlreadyCreated);
 
         string hash = _hasher.HashPassword(password);
-        User user = new(username, hash);
+        User user = new(username, hash, _timeProvider.GetUtcNow().UtcDateTime);
 
         _userRepository.CreateUser(user);
 
@@ -81,7 +85,7 @@ public class UserService
         CancellationToken cancellationToken = default
     )
     {
-        DateTime now = DateTime.UtcNow;
+        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
 
         User user =
             await _userRepository.GetUser(cancellationToken)
@@ -93,13 +97,13 @@ public class UserService
         bool updated = false;
         if (username != null)
         {
-            user.SetUsername(username);
+            user.SetUsername(username, now);
             updated = true;
         }
         if (password != null)
         {
             string hash = _hasher.HashPassword(password);
-            user.SetPassword(hash);
+            user.SetPassword(hash, now);
             updated = true;
 
             var activeTokens = await _refreshTokenRepository.GetActiveTokens(

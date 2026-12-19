@@ -20,6 +20,7 @@ public class AuthService
     private readonly ITokenService _tokenService;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IUserRepository _userRepository;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>Creates the service. The repositories and the unit of work share the context of the current request.</summary>
     /// <param name="hasher">Checks the password.</param>
@@ -27,12 +28,14 @@ public class AuthService
     /// <param name="tokenService">Makes and hashes the tokens.</param>
     /// <param name="refreshTokenRepository">Reads and records the refresh tokens.</param>
     /// <param name="userRepository">Reads the login.</param>
+    /// <param name="timeProvider">The clock of the server, the only source of the current time.</param>
     public AuthService(
         IHasher hasher,
         IUnitOfWork unitOfWork,
         ITokenService tokenService,
         IRefreshTokenRepository refreshTokenRepository,
-        IUserRepository userRepository
+        IUserRepository userRepository,
+        TimeProvider timeProvider
     )
     {
         _hasher = hasher;
@@ -40,6 +43,7 @@ public class AuthService
         _tokenService = tokenService;
         _refreshTokenRepository = refreshTokenRepository;
         _userRepository = userRepository;
+        _timeProvider = timeProvider;
     }
 
     /// <summary>Checks the username and the password and, if they are right, starts a session.</summary>
@@ -52,7 +56,7 @@ public class AuthService
         CancellationToken cancellationToken
     )
     {
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         var user =
             await _userRepository.GetUser(cancellationToken)
@@ -81,7 +85,7 @@ public class AuthService
         var currentRefreshToken =
             await _refreshTokenRepository.GetRefreshToken(hash, cancellationToken)
             ?? throw new UnauthorizedException(AuthErrors.InvalidRefreshToken);
-        currentRefreshToken.SetRevokedAt(DateTime.UtcNow);
+        currentRefreshToken.SetRevokedAt(_timeProvider.GetUtcNow().UtcDateTime);
         await _unitOfWork.SaveChanges(cancellationToken);
     }
 
@@ -101,7 +105,7 @@ public class AuthService
         CancellationToken cancellationToken
     )
     {
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         var hash = _tokenService.HashRefreshToken(refreshToken);
         var currentRefreshToken =

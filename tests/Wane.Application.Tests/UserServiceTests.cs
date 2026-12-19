@@ -2,11 +2,13 @@ namespace Wane.Application.Tests;
 
 using Wane.Application.Common;
 using Wane.Application.Tests.Fakes;
+using Microsoft.Extensions.Time.Testing;
 using Wane.Application.Users;
 using Wane.Domain.Entities;
 
 public class UserServiceTests
 {
+    private readonly FakeTimeProvider _time = new();
     private readonly FakeUserRepository _repository = new();
     private readonly FakeRefreshTokenRepository _tokens = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
@@ -15,13 +17,13 @@ public class UserServiceTests
 
     public UserServiceTests()
     {
-        _service = new UserService(_repository, _unitOfWork, _tokens, _hasher);
+        _service = new UserService(_repository, _unitOfWork, _tokens, _hasher, _time);
     }
 
     // Puts a refresh token that can still be used in the fake repository, as if a device was signed in
     private RefreshToken AddActiveToken(char hashCharacter)
     {
-        var now = DateTime.UtcNow;
+        var now = _time.GetUtcNow().UtcDateTime;
         var token = new RefreshToken(
             new string(hashCharacter, RefreshToken.HashLength),
             now,
@@ -34,7 +36,7 @@ public class UserServiceTests
     // Puts a user in the fake repository, as if it was already stored
     private User AddUser(string username = "anna", string hash = "some-hash")
     {
-        var user = new User(username, hash);
+        var user = new User(username, hash, _time.GetUtcNow().UtcDateTime);
         _repository.CreateUser(user);
         return user;
     }
@@ -148,7 +150,7 @@ public class UserServiceTests
         var deviceA = AddActiveToken('a');
         var deviceB = AddActiveToken('b');
         // A token revoked earlier is not touched, so its first revocation time is kept
-        var earlier = DateTime.UtcNow.AddDays(-1);
+        var earlier = _time.GetUtcNow().UtcDateTime.AddDays(-1);
         var alreadyRevoked = AddActiveToken('c');
         alreadyRevoked.SetRevokedAt(earlier);
 

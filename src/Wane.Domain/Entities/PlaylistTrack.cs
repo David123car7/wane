@@ -14,8 +14,8 @@ public class PlaylistTrack
     /// <summary>Identifier of the track placed in the playlist.</summary>
     public Guid TrackId { get; set; }
 
-    /// <summary>Moment the track was added to the playlist, in UTC.</summary>
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Moment the track was added to the playlist, in UTC. Set by the caller from the current time.</summary>
+    public required DateTime CreatedAt { get; set; }
 
     /// <summary>Moment the entry was last changed, in UTC. <c>null</c> if it was never changed.</summary>
     public DateTime? UpdatedAt { get; set; }

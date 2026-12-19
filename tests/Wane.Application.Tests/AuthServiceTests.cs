@@ -1,6 +1,7 @@
 namespace Wane.Application.Tests;
 
 using Wane.Application.Auth;
+using Microsoft.Extensions.Time.Testing;
 using Wane.Application.Auth.Dtos;
 using Wane.Application.Common;
 using Wane.Application.Tests.Fakes;
@@ -16,11 +17,12 @@ public class AuthServiceTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeHasher _hasher = new();
     private readonly FakeTokenService _tokenService = new();
+    private readonly FakeTimeProvider _time = new();
     private readonly AuthService _service;
 
     public AuthServiceTests()
     {
-        _service = new AuthService(_hasher, _unitOfWork, _tokenService, _tokens, _users);
+        _service = new AuthService(_hasher, _unitOfWork, _tokenService, _tokens, _users, _time);
     }
 
     private static LoginRequest Request(string username, string password) =>
@@ -29,7 +31,7 @@ public class AuthServiceTests
     // Puts the login in the fake repository, as if it was already created
     private User AddUser()
     {
-        var user = new User(Username, _hasher.HashPassword(Password));
+        var user = new User(Username, _hasher.HashPassword(Password), _time.GetUtcNow().UtcDateTime);
         _users.CreateUser(user);
         return user;
     }
@@ -120,7 +122,7 @@ public class AuthServiceTests
     public async Task RefreshSessionWithExpiredToken()
     {
         AddUser();
-        var now = DateTime.UtcNow;
+        var now = _time.GetUtcNow().UtcDateTime;
         var hash = _tokenService.HashRefreshToken("expired");
         _tokens.CreateToken(new RefreshToken(hash, now.AddDays(-31), now.AddDays(-1)));
 
@@ -178,7 +180,7 @@ public class AuthServiceTests
     {
         AddUser();
         var login = await _service.Login(Request(Username, Password), CancellationToken.None);
-        var now = DateTime.UtcNow;
+        var now = _time.GetUtcNow().UtcDateTime;
         var expired = new RefreshToken(
             _tokenService.HashRefreshToken("expired"),
             now.AddDays(-31),
@@ -205,7 +207,7 @@ public class AuthServiceTests
     public async Task RefreshSessionWithNoUser()
     {
         // A token exists, but the login does not, so nothing can be issued
-        var now = DateTime.UtcNow;
+        var now = _time.GetUtcNow().UtcDateTime;
         var orphan = new RefreshToken(
             _tokenService.HashRefreshToken("orphan"),
             now,

@@ -4,12 +4,15 @@ using Wane.Domain.Entities;
 
 public class UserTests
 {
+    private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public void CreateValidUser()
     {
-        var user = new User("anna", "some-hash");
+        var user = new User("anna", "some-hash", Now);
         Assert.Equal("anna", user.Username);
         Assert.Equal("some-hash", user.Password);
+        Assert.Equal(Now, user.CreatedAt);
         Assert.NotEqual(Guid.Empty, user.Id);
         Assert.Null(user.UpdatedAt);
     }
@@ -20,7 +23,7 @@ public class UserTests
     public void CreateUserWithValidUsernameLength(int length)
     {
         var username = new string('c', length);
-        var user = new User(username, "some-hash");
+        var user = new User(username, "some-hash", Now);
         Assert.Equal(username, user.Username);
     }
 
@@ -29,7 +32,7 @@ public class UserTests
     public void CreateUserWithValidPasswordLength(int length)
     {
         var password = new string('c', length);
-        var user = new User("anna", password);
+        var user = new User("anna", password, Now);
         Assert.Equal(password, user.Password);
     }
 
@@ -42,7 +45,7 @@ public class UserTests
     [InlineData("anna_1")]
     public void CreateUserWithInvalidUsername(string username)
     {
-        Assert.Throws<ArgumentException>(() => new User(username, "some-hash"));
+        Assert.Throws<ArgumentException>(() => new User(username, "some-hash", Now));
     }
 
     [Theory]
@@ -50,7 +53,7 @@ public class UserTests
     [InlineData(" ")]
     public void CreateUserWithInvalidPassword(string password)
     {
-        Assert.Throws<ArgumentException>(() => new User("anna", password));
+        Assert.Throws<ArgumentException>(() => new User("anna", password, Now));
     }
 
     [Theory]
@@ -59,7 +62,7 @@ public class UserTests
     public void CreateUserWithInvalidUsernameLength(int length)
     {
         var username = new string('c', length);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new User(username, "some-hash"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new User(username, "some-hash", Now));
     }
 
     [Theory]
@@ -67,7 +70,7 @@ public class UserTests
     public void CreateUserWithInvalidPasswordLength(int length)
     {
         var password = new string('c', length);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new User("anna", password));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new User("anna", password, Now));
     }
 
     [Theory]
@@ -75,31 +78,31 @@ public class UserTests
     [InlineData(User.UsernameMaxLength)]
     public void SetValidUsername(int length)
     {
-        var user = new User("anna", "some-hash");
+        var user = new User("anna", "some-hash", Now);
         var username = new string('c', length);
-        user.SetUsername(username);
+        user.SetUsername(username, Now);
         Assert.Equal(username, user.Username);
-        Assert.NotNull(user.UpdatedAt);
+        Assert.Equal(Now, user.UpdatedAt);
     }
 
     [Fact]
     public void SetValidPassword()
     {
-        var user = new User("anna", "some-hash");
-        user.SetPassword("other-hash");
+        var user = new User("anna", "some-hash", Now);
+        user.SetPassword("other-hash", Now);
         Assert.Equal("other-hash", user.Password);
-        Assert.NotNull(user.UpdatedAt);
+        Assert.Equal(Now, user.UpdatedAt);
     }
 
     [Theory]
     [InlineData(User.PasswordHashMaxLength)]
     public void SetValidPasswordLength(int length)
     {
-        var user = new User("anna", "some-hash");
+        var user = new User("anna", "some-hash", Now);
         var password = new string('c', length);
-        user.SetPassword(password);
+        user.SetPassword(password, Now);
         Assert.Equal(password, user.Password);
-        Assert.NotNull(user.UpdatedAt);
+        Assert.Equal(Now, user.UpdatedAt);
     }
 
     [Theory]
@@ -111,8 +114,8 @@ public class UserTests
     [InlineData("anna_1")]
     public void SetInvalidUsername(string username)
     {
-        var user = new User("anna", "some-hash");
-        Assert.Throws<ArgumentException>(() => user.SetUsername(username));
+        var user = new User("anna", "some-hash", Now);
+        Assert.Throws<ArgumentException>(() => user.SetUsername(username, Now));
         Assert.Equal("anna", user.Username);
         Assert.Null(user.UpdatedAt);
     }
@@ -122,8 +125,8 @@ public class UserTests
     [InlineData(" ")]
     public void SetInvalidPassword(string password)
     {
-        var user = new User("anna", "some-hash");
-        Assert.Throws<ArgumentException>(() => user.SetPassword(password));
+        var user = new User("anna", "some-hash", Now);
+        Assert.Throws<ArgumentException>(() => user.SetPassword(password, Now));
         Assert.Equal("some-hash", user.Password);
         Assert.Null(user.UpdatedAt);
     }
@@ -133,9 +136,9 @@ public class UserTests
     [InlineData(User.UsernameMaxLength + 1)]
     public void SetUsernameWithInvalidLength(int length)
     {
-        var user = new User("anna", "some-hash");
+        var user = new User("anna", "some-hash", Now);
         var username = new string('c', length);
-        Assert.Throws<ArgumentOutOfRangeException>(() => user.SetUsername(username));
+        Assert.Throws<ArgumentOutOfRangeException>(() => user.SetUsername(username, Now));
         Assert.Equal("anna", user.Username);
         Assert.Null(user.UpdatedAt);
     }
@@ -144,9 +147,9 @@ public class UserTests
     [InlineData(User.PasswordHashMaxLength + 1)]
     public void SetPasswordWithInvalidLength(int length)
     {
-        var user = new User("anna", "some-hash");
+        var user = new User("anna", "some-hash", Now);
         var password = new string('c', length);
-        Assert.Throws<ArgumentOutOfRangeException>(() => user.SetPassword(password));
+        Assert.Throws<ArgumentOutOfRangeException>(() => user.SetPassword(password, Now));
         Assert.Equal("some-hash", user.Password);
         Assert.Null(user.UpdatedAt);
     }

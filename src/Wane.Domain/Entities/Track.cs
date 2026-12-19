@@ -20,8 +20,8 @@ public class Track
     /// <summary>Release year of the track.</summary>
     public short Year { get; set; } // Int16
 
-    /// <summary>Moment the track was created, in UTC.</summary>
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Moment the track was created, in UTC. Set by the caller from the current time.</summary>
+    public required DateTime CreatedAt { get; set; }
 
     /// <summary>Moment the track was last changed, in UTC. <c>null</c> if it was never changed.</summary>
     public DateTime? UpdatedAt { get; set; }

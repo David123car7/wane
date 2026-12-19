@@ -33,7 +33,7 @@ public class User
     public string Password { get; private set; }
 
     /// <summary>Moment the user was created, in UTC.</summary>
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
 
     /// <summary>Moment the user was last changed, in UTC. <c>null</c> if it was never changed.</summary>
     public DateTime? UpdatedAt { get; private set; }
@@ -44,37 +44,41 @@ public class User
     /// <summary>Creates a user. Both values are validated, and nothing is set if one is invalid.</summary>
     /// <param name="username">The login name. See <see cref="Username"/> for the rules.</param>
     /// <param name="password">The password hash, never the plain text.</param>
+    /// <param name="createdAt">When the user is created, in UTC. The current time.</param>
     /// <exception cref="ArgumentException">A value is blank, or the username has a character that is not a letter or digit.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A value has a length outside its limits.</exception>
-    public User(string username, string password)
+    public User(string username, string password, DateTime createdAt)
     {
         ValidatePasswordHash(password);
         ValidateUsername(username);
 
         Password = password;
         Username = username;
+        CreatedAt = createdAt;
     }
 
     /// <summary>Replaces the password hash and updates <see cref="UpdatedAt"/>. The old hash is kept if the new one is invalid.</summary>
     /// <param name="password">The new password hash, never the plain text.</param>
+    /// <param name="updatedAt">When the user is changed, in UTC. The current time.</param>
     /// <exception cref="ArgumentException">The value is blank.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The value is longer than <see cref="PasswordHashMaxLength"/>.</exception>
-    public void SetPassword(string password)
+    public void SetPassword(string password, DateTime updatedAt)
     {
         ValidatePasswordHash(password);
         Password = password;
-        UpdatedAt = DateTime.UtcNow;
+        UpdatedAt = updatedAt;
     }
 
     /// <summary>Replaces the username and updates <see cref="UpdatedAt"/>. The old name is kept if the new one is invalid.</summary>
     /// <param name="username">The new login name. See <see cref="Username"/> for the rules.</param>
+    /// <param name="updatedAt">When the user is changed, in UTC. The current time.</param>
     /// <exception cref="ArgumentException">The value is blank, or has a character that is not a letter or digit.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The value has a length outside its limits.</exception>
-    public void SetUsername(string username)
+    public void SetUsername(string username, DateTime updatedAt)
     {
         ValidateUsername(username);
         Username = username;
-        UpdatedAt = DateTime.UtcNow;
+        UpdatedAt = updatedAt;
     }
 
     private static void ValidateUsername(string username)

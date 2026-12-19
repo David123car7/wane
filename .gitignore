@@ -42,3 +42,6 @@ media/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Bruno collection (personal)
+bruno/

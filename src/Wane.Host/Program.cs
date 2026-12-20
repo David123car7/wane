@@ -63,3 +63,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+/// <summary>Makes the entry point visible to <c>WebApplicationFactory</c> in the integration tests.</summary>
+public partial class Program;

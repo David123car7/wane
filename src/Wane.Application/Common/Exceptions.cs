@@ -16,6 +16,10 @@ public class ConcurrencyException(string message) : Exception(message);
 /// <param name="message">What was not found, shown to the client.</param>
 public class NotFoundException(string message) : Exception(message);
 
+/// <summary>The caller is known but may not do this, for example the code of a profile is missing or wrong. Answered as 403.</summary>
+/// <param name="message">Why it was refused, shown to the client.</param>
+public class ForbiddenException(string message) : Exception(message);
+
 /// <summary>The caller could not be identified, or the credentials or token are not valid. Answered as 401.</summary>
 /// <param name="message">Why it was refused. It must not say which part was wrong.</param>
 public class UnauthorizedException(string message) : Exception(message);

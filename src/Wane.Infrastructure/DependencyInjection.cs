@@ -6,6 +6,7 @@ using Npgsql;
 using Wane.Application.Auth;
 using Wane.Application.Auth.Abstractions;
 using Wane.Application.Common.Abstractions;
+using Wane.Application.Profiles.Abstractions;
 using Wane.Application.Users;
 using Wane.Application.Users.Abstractions;
 using Wane.Infrastructure.Persistence;
@@ -48,6 +49,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddSingleton<IHasher, Hasher>();
         services.AddSingleton<ITokenService, TokenService>();

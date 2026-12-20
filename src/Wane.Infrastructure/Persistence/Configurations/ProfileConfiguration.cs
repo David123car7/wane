@@ -11,7 +11,7 @@ public class ProfileConfiguration : IEntityTypeConfiguration<Profile>
 {
     /// <summary>
     /// Sets the table, the key, a unique index on the name, the column rules
-    /// (required name of up to 100 characters, code of up to 4) and the required relation to the user,
+    /// (required name of up to 15 characters, optional code of 4) and the required relation to the user,
     /// which cannot be deleted while it has profiles.
     /// </summary>
     /// <param name="builder">The builder of the entity.</param>
@@ -20,8 +20,8 @@ public class ProfileConfiguration : IEntityTypeConfiguration<Profile>
         builder.ToTable("profiles");
         builder.HasKey(p => p.Id);
         builder.HasIndex(p => p.Name).IsUnique();
-        builder.Property(p => p.Name).IsRequired().HasMaxLength(100);
-        builder.Property(p => p.Code).HasMaxLength(4);
+        builder.Property(p => p.Name).IsRequired().HasMaxLength(Profile.NameMaxLength);
+        builder.Property(p => p.Code).HasMaxLength(Profile.CodeLength);
         builder.Property(p => p.CreatedAt).IsRequired();
         builder.Property(p => p.UpdatedAt);
 

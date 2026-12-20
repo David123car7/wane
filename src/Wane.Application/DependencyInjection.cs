@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wane.Application.Auth;
+using Wane.Application.Profiles;
 using Wane.Application.Users;
 
 namespace Wane.Application;
@@ -19,6 +20,7 @@ public static class DependencyInjection
     {
         services.AddScoped<UserService>();
         services.AddScoped<AuthService>();
+        services.AddScoped<ProfileService>();
         services.AddSingleton(TimeProvider.System);
 
         return services;

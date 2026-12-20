@@ -103,6 +103,24 @@ internal static class Guard
         }
     }
 
+    /// <summary>Requires only ASCII digits (0-9).</summary>
+    public static void OnlyDigits(
+        string value,
+        [CallerArgumentExpression(nameof(value))] string? paramName = null
+    )
+    {
+        foreach (char c in value)
+        {
+            if (!char.IsAsciiDigit(c))
+            {
+                throw new ArgumentException(
+                    "The value may only contain digits (0-9).",
+                    paramName
+                );
+            }
+        }
+    }
+
     /// <summary>Requires only ASCII letters and digits.</summary>
     public static void OnlyLettersAndDigits(
         string value,

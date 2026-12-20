@@ -31,7 +31,7 @@ The rules of the domain entities: what each field must satisfy and what an entit
 
 ### Profile
 
-- **Name:** required, unique, up to 100 characters.
+- **Name:** required, unique, 3 to 15 characters. The column has the same limit as the entity (`NameMaxLength`), so raising the limit needs a migration.
 - **Code:** optional. When set, exactly 4 characters, each a digit 0-9. Stored as text, so leading zeros are kept (`0042`).
 - **Owner:** belongs to one user. A profile with playlists cannot be deleted.
 
@@ -61,7 +61,7 @@ The rules of the domain entities: what each field must satisfy and what an entit
 
 - Whether usernames are case-sensitive (`Anna` and `anna` as two users) or compared without case. This also decides the database unique index.
 - The valid range of `Track.Year`.
-- Whether `Profile` and `Playlist` names get a minimum length or a character rule.
+- Whether `Playlist` names get a minimum length or a character rule, and whether `Profile` names get a character rule.
 
 ## Profiles
 

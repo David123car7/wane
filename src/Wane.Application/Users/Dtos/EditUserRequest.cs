@@ -7,10 +7,10 @@ namespace Wane.Application.Users.Dtos;
 public record EditUserRequest
 {
     /// <summary>The new username, or <c>null</c> to keep it.</summary>
-    [StringLength(User.UsernameMaxLength)]
+    [MinLength(User.UsernameMinLength), StringLength(User.UsernameMaxLength)]
     public string? Username { get; init; }
 
     /// <summary>The new plain password, or <c>null</c> to keep it.</summary>
-    [StringLength(User.PasswordMaxLength)]
+    [MinLength(User.PasswordMinLength), StringLength(User.PasswordMaxLength)]
     public string? Password { get; init; }
 }

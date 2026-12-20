@@ -9,5 +9,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Wane.Application.Tests/Wane.Application.Tests.csproj" />
     <Project Path="tests/Wane.Domain.Tests/Wane.Domain.Tests.csproj" />
+    <Project Path="tests/Wane.IntegrationTests/Wane.IntegrationTests.csproj" />
   </Folder>
 </Solution>

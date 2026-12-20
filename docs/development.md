@@ -107,7 +107,7 @@ dotnet test tests/Wane.Domain.Tests
 dotnet test --filter "FullyQualifiedName~SetValidUsername"
 ```
 
-The unit tests need neither the database nor any setting: they use no secrets and no running containers. The integration tests, once they exist, will need Docker (see Testing, below).
+The unit tests need neither the database nor any setting: they use no secrets and no running containers. The integration tests need Docker, and start their own PostgreSQL container, so they need no setting and do not touch the development database (see Testing, below).
 
 ### Database migrations
 
@@ -188,7 +188,7 @@ dotnet add tests/Wane.IntegrationTests package Testcontainers.PostgreSql
 
 Notes:
 - A new test project contains a sample `UnitTest1.cs`. Delete it.
-- `WebApplicationFactory` needs the Host's entry point to be visible to the test project. When the first API test is written, make `Program` accessible (a `public partial class Program` declaration at the end of the Host's `Program.cs`).
+- `WebApplicationFactory` needs the Host's entry point to be visible to the test project. The Host's `Program.cs` ends with a `public partial class Program;` declaration for this.
 - Run the tests with `dotnet test`, for the whole solution, or `dotnet test tests/Wane.Domain.Tests` for one project. To run a single test, filter by name: `dotnet test --filter "FullyQualifiedName~SetValidUsername"`.
 
 ### Add a source project
@@ -277,12 +277,19 @@ Environment variables are visible with `docker inspect`. Secrets could instead b
 - Application: unit tests of services with fake repositories, no database.
 - Infrastructure: repository tests against a real PostgreSQL, started with Testcontainers.
 - Api: integration tests of the full request flow (auth, validation, error mapping, status codes) with `WebApplicationFactory` against the same Testcontainers database.
+- Setup of the integration tests: `WaneApiFactory` starts one `postgres:17` container for the whole run, applies the EF Core migrations, and gives the application its settings (database, a signing key, and the first login). The test classes share it through one xUnit collection (`IntegrationCollection`), so they run one after the other, because they share one database.
+- Isolation: Respawn deletes the rows of every table before each test (`WaneApiFactory.ResetDatabase`), except `__EFMigrationsHistory` and `users`. The `users` table is kept because the login is created only when the application starts. A test that changes the login must put it back before it ends.
+- Docker must be running to run the integration tests.
 - Test projects live in `tests/`: `Wane.Domain.Tests`, `Wane.Application.Tests` and `Wane.IntegrationTests` (repositories and API together).
 - Tests run in CI on every pull request with `dotnet build` and `dotnet test`. The workflow is added once there are tests to run.
 
 ### Why
 
-The Onion architecture lets the inner layers be tested without infrastructure. A real PostgreSQL is used for the layers that touch data, because stand-ins behave differently (constraints, GUID handling, SQL translation) and tests can pass while production fails. With specific repositories, simple in-memory fakes are easy to write and reuse.
+The Onion architecture lets the inner layers be tested without infrastructure. A real PostgreSQL is used for the layers that touch data, because stand-ins behave differently (constraints, GUID handling, SQL translation) and tests can pass while production fails. Some rules only exist in the database, such as the unique index of the single login and the concurrency token of the refresh tokens, so only a real PostgreSQL can test them. With specific repositories, simple in-memory fakes are easy to write and reuse.
+
+One container for the whole run, and not one per test, because starting PostgreSQL takes seconds. Sharing it means the data must be cleaned between tests, and Respawn does it by deleting the rows in an order that respects the foreign keys, with no hand-written list of tables. Recreating the database for each test would be slower. The `users` table is skipped because the seeder runs only at startup, so deleting the login would break every test after it. The cost is that a test that changes the login has to restore it.
+
+The integration tests found a real bug the first time they ran: a value that broke an entity rule gave a 500 instead of a 400 (see Error handling in `api.md`). The unit tests of the services could not see it, because the mapping to a status code lives in the API.
 
 ### Possible change: other tools
 
@@ -291,9 +298,11 @@ The Onion architecture lets the inner layers be tested without infrastructure. A
 - A mocking library such as NSubstitute instead of, or alongside, hand-written fakes.
 - FluentAssertions instead of the built-in assertions. Recent versions need a commercial license.
 - Splitting `Wane.IntegrationTests` into one project per layer if it grows.
+- Recreating the database from a template for each test, instead of Respawn, if the tests ever need the `users` table to be empty.
 
 ### To Decide
 
+- How to test the 404 of `PATCH /user` when no login exists. The reset keeps the `users` table, so such a test has to clear it and put the login back.
 - Fakes only, or also a mocking library.
 - Whether the CI test job becomes a required check in the ruleset.
 - Whether architecture tests enforce the dependency rule (see Onion architecture and the projects in `architecture.md`).

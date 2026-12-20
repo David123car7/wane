@@ -79,11 +79,18 @@ public class Profile
     /// <param name="updatedAt">When the profile is changed, in UTC. The current time.</param>
     /// <exception cref="ArgumentException">The value is blank or has a character that is not a digit.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The value is not exactly <see cref="CodeLength"/> characters.</exception>
-    public void SetCode(string? code, DateTime updatedAt)
+    public void SetCode(string code, DateTime updatedAt)
     {
-        if (code != null)
-            ValidateCode(code);
+        ValidateCode(code);
         Code = code;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>Removes the code, so the profile no longer has one, and updates <see cref="UpdatedAt"/>. It also updates it when there was no code.</summary>
+    /// <param name="updatedAt">When the profile is changed, in UTC. The current time.</param>
+    public void RemoveCode(DateTime updatedAt)
+    {
+        Code = null;
         UpdatedAt = updatedAt;
     }
 

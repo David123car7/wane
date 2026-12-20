@@ -149,9 +149,27 @@ public class ProfileTests
     public void RemoveCode()
     {
         var profile = new Profile("anna", "1111", UserId, Now);
-        profile.SetCode(null, Now);
+        profile.RemoveCode(Now);
         Assert.Null(profile.Code);
         Assert.Equal(Now, profile.UpdatedAt);
+    }
+
+    [Fact]
+    public void RemoveCodeWhenThereIsNone()
+    {
+        var profile = new Profile("anna", null, UserId, Now);
+        profile.RemoveCode(Now);
+        Assert.Null(profile.Code);
+        Assert.Equal(Now, profile.UpdatedAt);
+    }
+
+    [Fact]
+    public void SetCodeAfterRemovingIt()
+    {
+        var profile = new Profile("anna", "1111", UserId, Now);
+        profile.RemoveCode(Now);
+        profile.SetCode("2222", Now);
+        Assert.Equal("2222", profile.Code);
     }
 
     [Theory]

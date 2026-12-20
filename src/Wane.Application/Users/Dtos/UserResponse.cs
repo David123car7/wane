@@ -1,4 +1,4 @@
-namespace Wane.Application.Users;
+namespace Wane.Application.Users.Dtos;
 
 using Wane.Domain.Entities;
 

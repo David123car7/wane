@@ -1,9 +1,11 @@
 namespace Wane.Application.Users;
 
 using Wane.Application.Auth.Abstractions;
+using Wane.Application.Auth.Dtos;
 using Wane.Application.Common;
 using Wane.Application.Common.Abstractions;
 using Wane.Application.Users.Abstractions;
+using Wane.Application.Users.Dtos;
 using Wane.Domain.Entities;
 
 /// <summary>
@@ -68,20 +70,18 @@ public class UserService
     }
 
     /// <summary>
-    /// Changes the username, the password or both. An argument that is <c>null</c> is left as it is.
+    /// Changes the username, the password or both. A field of the request that is <c>null</c> is left as it is.
     /// A new password also revokes every active refresh token, in the same save, so the sessions
     /// started with the old password end.
     /// </summary>
-    /// <param name="username">The new username, or <c>null</c> to keep it.</param>
-    /// <param name="password">The new plain password, or <c>null</c> to keep it.</param>
+    /// <param name="editUserRequest">The new username and the new password. Each one may be <c>null</c> to keep the current value.</param>
     /// <param name="cancellationToken">Token used to cancel the request.</param>
     /// <returns>The id of the user and when it was last changed.</returns>
     /// <exception cref="NotFoundException">No login has been created yet.</exception>
     /// <exception cref="ArgumentException">The username or the password breaks the rules of the <see cref="User"/> entity.</exception>
     /// <exception cref="ConcurrencyException">A refresh token was changed by another request while the password was being changed. Nothing is saved.</exception>
     public async Task<UserUpdatedResponse> EditUser(
-        string? username,
-        string? password,
+        EditUserRequest editUserRequest,
         CancellationToken cancellationToken = default
     )
     {
@@ -91,18 +91,18 @@ public class UserService
             await _userRepository.GetUser(cancellationToken)
             ?? throw new NotFoundException(UserErrors.UserNotFound);
 
-        if (password != null)
-            User.ValidatePassword(password);
+        if (editUserRequest.Password != null)
+            User.ValidatePassword(editUserRequest.Password);
 
         bool updated = false;
-        if (username != null)
+        if (editUserRequest.Username != null)
         {
-            user.SetUsername(username, now);
+            user.SetUsername(editUserRequest.Username, now);
             updated = true;
         }
-        if (password != null)
+        if (editUserRequest.Password != null)
         {
-            string hash = _hasher.HashPassword(password);
+            string hash = _hasher.HashPassword(editUserRequest.Password);
             user.SetPassword(hash, now);
             updated = true;
 

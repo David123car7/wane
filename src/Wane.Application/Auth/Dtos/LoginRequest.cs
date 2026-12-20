@@ -8,9 +8,9 @@ public record LoginRequest
 {
     /// <summary>The username of the login.</summary>
     [Required, StringLength(User.UsernameMaxLength)]
-    public required string Username { get; init; }
+    public string? Username { get; init; }
 
     /// <summary>The plain password.</summary>
     [Required, StringLength(User.PasswordMaxLength)]
-    public required string Password { get; init; }
+    public string? Password { get; init; }
 }

@@ -4,6 +4,7 @@ using Wane.Application.Common;
 using Wane.Application.Tests.Fakes;
 using Microsoft.Extensions.Time.Testing;
 using Wane.Application.Users;
+using Wane.Application.Users.Dtos;
 using Wane.Domain.Entities;
 
 public class UserServiceTests
@@ -109,7 +110,7 @@ public class UserServiceTests
     public async Task EditUserWithNoUser()
     {
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.EditUser("maria", "new-password")
+            _service.EditUser(new EditUserRequest { Username = "maria", Password = "new-password" })
         );
 
         Assert.Equal(0, _unitOfWork.SaveCount);
@@ -120,7 +121,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser("maria", null);
+        var response = await _service.EditUser(new EditUserRequest { Username = "maria", Password = null });
 
         Assert.Equal("maria", user.Username);
         Assert.Equal("some-hash", user.Password);
@@ -134,7 +135,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(null, "new-password");
+        var response = await _service.EditUser(new EditUserRequest { Username = null, Password = "new-password" });
 
         Assert.Equal("anna", user.Username);
         Assert.Equal(_hasher.HashPassword("new-password"), user.Password);
@@ -154,7 +155,7 @@ public class UserServiceTests
         var alreadyRevoked = AddActiveToken('c');
         alreadyRevoked.SetRevokedAt(earlier);
 
-        await _service.EditUser(null, "new-password");
+        await _service.EditUser(new EditUserRequest { Username = null, Password = "new-password" });
 
         Assert.True(deviceA.IsRevoked());
         Assert.True(deviceB.IsRevoked());
@@ -169,7 +170,7 @@ public class UserServiceTests
         AddUser();
         var token = AddActiveToken('a');
 
-        await _service.EditUser("maria", null);
+        await _service.EditUser(new EditUserRequest { Username = "maria", Password = null });
 
         Assert.False(token.IsRevoked());
     }
@@ -180,7 +181,7 @@ public class UserServiceTests
         AddUser();
         var token = AddActiveToken('a');
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(null, " "));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(new EditUserRequest { Username = null, Password = " " }));
 
         Assert.False(token.IsRevoked());
         Assert.Equal(0, _unitOfWork.SaveCount);
@@ -196,7 +197,7 @@ public class UserServiceTests
 
         // The caller learns that nothing was saved, so it can try again
         await Assert.ThrowsAsync<ConcurrencyException>(() =>
-            _service.EditUser(null, "new-password")
+            _service.EditUser(new EditUserRequest { Username = null, Password = "new-password" })
         );
     }
 
@@ -205,7 +206,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        await _service.EditUser("maria", "new-password");
+        await _service.EditUser(new EditUserRequest { Username = "maria", Password = "new-password" });
 
         Assert.Equal("maria", user.Username);
         Assert.Equal(_hasher.HashPassword("new-password"), user.Password);
@@ -217,7 +218,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        var response = await _service.EditUser(null, null);
+        var response = await _service.EditUser(new EditUserRequest { Username = null, Password = null });
 
         Assert.Equal("anna", user.Username);
         Assert.Equal("some-hash", user.Password);
@@ -232,7 +233,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(null, password));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(new EditUserRequest { Username = null, Password = password }));
 
         Assert.Equal("anna", user.Username);
         Assert.Equal("some-hash", user.Password);
@@ -246,7 +247,7 @@ public class UserServiceTests
     {
         var user = AddUser();
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(username, null));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EditUser(new EditUserRequest { Username = username, Password = null }));
 
         Assert.Equal("anna", user.Username);
         Assert.Equal("some-hash", user.Password);
@@ -259,7 +260,7 @@ public class UserServiceTests
         var user = AddUser();
 
         await Assert.ThrowsAnyAsync<ArgumentException>(() =>
-            _service.EditUser("an na", "new-password")
+            _service.EditUser(new EditUserRequest { Username = "an na", Password = "new-password" })
         );
 
         Assert.Equal("anna", user.Username);
@@ -304,7 +305,7 @@ public class UserServiceTests
         var user = AddUser();
         var password = new string('c', length);
 
-        await _service.EditUser(null, password);
+        await _service.EditUser(new EditUserRequest { Username = null, Password = password });
 
         Assert.Equal(_hasher.HashPassword(password), user.Password);
         Assert.Equal(1, _unitOfWork.SaveCount);
@@ -320,7 +321,7 @@ public class UserServiceTests
 
         // The username is valid, but it must not be applied when the password is rejected
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            _service.EditUser("maria", password)
+            _service.EditUser(new EditUserRequest { Username = "maria", Password = password })
         );
 
         Assert.Equal("anna", user.Username);

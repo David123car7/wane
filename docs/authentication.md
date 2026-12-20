@@ -66,6 +66,8 @@ The refresh token has these rules:
 - Several can be valid at once, one for each device that is signed in.
 - Changing the password revokes all the refresh tokens.
 
+A password change does not revoke access tokens. They are stateless and are checked only by signature and expiry, so one issued before the change stays valid until it expires, at most 15 minutes later. Because the refresh tokens are revoked, it cannot be renewed.
+
 #### Refresh token rotation
 
 A refresh token is used once. Every refresh issues a new refresh token and invalidates the one that was presented, so each device has exactly one valid refresh token at a time. This must be implemented, together with the reuse detection below. Rotation without reuse detection protects nothing.
@@ -86,6 +88,8 @@ A short access token limits the damage of one that leaks: it stops working in 15
 The refresh token is a random value and only its hash is stored, so a copy of the database does not give usable tokens. A high-entropy value does not need a slow hash like a password does, so SHA-256 is enough and allows a direct lookup. Rotation, with the revocation of all the tokens when a revoked one is reused, turns a stolen token into something that is noticed and cut off, instead of a silent second session. Without rotation, a copied refresh token would work for the full 30 days, and nothing on the server could tell the thief from the owner.
 
 Reuse revokes all the tokens, with no user id and no token family, because the instance has a single login and a personal instance has few devices. The table stays small and the rule is one query. The cost is that a theft on one device also signs out the others, which is an acceptable price here. A password change revokes all the tokens for the same reason: the credentials themselves are in doubt.
+
+Access tokens are not revoked on a password change because that would need a check against the database on every authenticated request, for example comparing the issue time of the token with the time of the last password change. That check would be paid by every request, including the audio streaming that comes later, and it would end the stateless validation that the short lifetime is meant to allow. The risk it removes is small: a leaked access token works for at most 15 minutes and cannot be renewed once the password is changed. If the window becomes a concern, a shorter access token lifetime is the cheapest fix, and the check on the issue time is the stricter one.
 
 The simultaneous refresh race is closed in the database with a concurrency token, and not in the service, because a check in the service only looks before it acts and cannot stop two requests that overlap. This is optimistic concurrency: it takes no lock, and the conflict is found at save time. It fits here because two requests with the same refresh token are rare, and refusing the second one is the correct result, since only one of them may succeed. A row lock (`SELECT ... FOR UPDATE`) or a conditional `UPDATE ... WHERE RevokedAt IS NULL` would also work, but the first holds a lock for the whole request and needs raw SQL, and the second bypasses the unit of work, which is the only place that saves.
 
